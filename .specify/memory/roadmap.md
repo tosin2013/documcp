@@ -1,7 +1,18 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 1.2.0 → 1.2.1
+Version change: 1.2.1 → 1.3.0
+Bump rationale: MINOR — two new planned items, 006 (test infrastructure) and 007 (server
+structure), from the 2026-12-06 pre-planning review. The footer is corrected too: it still said
+1.2.0 after the 1.2.1 change, and 004's status change to verified (forge run 20261207T160913Z)
+did not bump the version.
+Changes this revision (owner go-ahead 2026-12-07):
+  - Added 006 — Test infrastructure: run the suite the same way everywhere
+  - Added 007 — Server structure: a tool registry (depends on 004)
+Specs affected: 006, 007
+Open questions added/resolved: none
+
+Prior: Version change: 1.2.0 → 1.2.1
 Bump rationale: PATCH — 004 specced as a dependency item; its dependency on 001 dropped (it needs
 only Node 24, which 001's US1 merged).
 
@@ -150,6 +161,50 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** · **s
   kept Jest workers alive (fixed in 001 by not starting timers in constructors). Deferred: the
   owner doesn't see their value yet.
 
+### 006 — Test infrastructure: run the suite the same way everywhere  [status: planned]
+
+- **Description:** The suite itself is quick (about 50 s single-process, about 20 s with two
+  workers), but how it runs makes it slow, noisy and environment-dependent: jest has no worker
+  limit, the suite prints about 305 KB per run, tests write into the working tree, and CI runs
+  the suite three times.
+- **Outcome:** `npm test` gives the same result on a laptop, in CI and in a 3.5 CPU / 4 GiB
+  container with no network or git: a pinned worker count, under 50 KB of output on a green run,
+  no files left in the working tree, and CI running the suite once (plus coverage in that run).
+- **Scope (in):** `maxWorkers` and `workerIdleMemoryLimit` in the jest config; console output
+  silenced in CI (or a console-mocking setup file); tests that write files use temp folders
+  (`.documcp/memory`, `backup_*.json`, `user/`, `invalid/`, `process.chdir` in 6 files); one CI
+  test run instead of three, with the benchmarks split out of the default `testMatch` and their
+  timing assertion made non-flaky; the jest preset made honest (drop the unused ESM settings, add
+  `isolatedModules`).
+- **Scope (out):** moving to another test runner (Vitest doesn't touch these causes); new tests
+  for features; coverage targets.
+- **Depends on:** none
+- **Notes:** from the 2026-12-06 pre-planning review (Chalkeus case study:
+  https://github.com/tosin2013/chalkeus/blob/main/docs/case-study-documcp-review.md, findings
+  4–9). The git-dependent test was fixed separately (#233). Chalkeus forge pins the workers in
+  its own test command meanwhile (`--maxWorkers=2 --silent`). About a day.
+
+### 007 — Server structure: a tool registry instead of one 3,900-line file  [status: planned]
+
+- **Description:** `src/index.ts` holds every tool's schema, the prompts and resources, and one
+  ~52-case `switch`; each tool change edits it in up to three places, so parallel branches
+  conflict there. Schemas are defined two or three times, validation is per tool (39 `as any`
+  casts), and importing `index.ts` starts the server.
+- **Outcome:** each tool is one registration (name, schema, handler, path arguments) and
+  `index.ts` loops over them; one schema per tool, parsed once before dispatch; the server can be
+  imported without starting it; `tools/list` output is unchanged (004's schema snapshot checks
+  it).
+- **Scope (in):** a tool registry; moving each tool's schema next to its handler and removing
+  the duplicate and unused `Tool` objects; central validation; folding the path-argument table
+  (`src/utils/tool-path-args.ts`, #232) and the remaining per-tool path checks into the registry;
+  splitting the server, the registry and the binary entry point.
+- **Scope (out):** behaviour changes; new tools or parameters (C-05); the memory tools' fate
+  (005).
+- **Depends on:** 004
+- **Notes:** from the same review (findings 10–13). Do it after 004 (its schema snapshot is the
+  safety net, and #232's table is the first step) and before 001's US2/US3 and 002, which touch
+  identifiers across `index.ts`. Mostly mechanical, but large.
+
 ## Open Questions
 
 - Q1 — The new product name (owner decision, C-04). Unblocks 002.
@@ -167,4 +222,4 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** · **s
 
 ---
 
-**Version**: 1.2.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-11-25
+**Version**: 1.3.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-07
