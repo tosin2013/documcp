@@ -30,8 +30,10 @@ After one full run: `.documcp/`, two `backup_<timestamp>.json`, `user/test-repo/
   `DOCUMCP_STORAGE_DIR` or default to `${process.cwd()}/.documcp/memory`.
   `src/memory/storage.ts:56` already uses a temp folder under jest.
 - `backup_<timestamp>.json`: `src/memory/export-import.ts:1429` writes a relative
-  `backup_${Date.now()}.json`, so a test that triggers an import with backup writes it into the
-  working directory.
+  `backup_${Date.now()}.json` (imports back up by default, `:359`). Running each `tests/*/`
+  folder on its own shows one source: `tests/memory/` adds one file, from
+  `tests/memory/export-import.test.ts` "should create backup before import" (`:430`,
+  `backup: true`). The two files after the first measurement came from two full runs.
 - `user/test-repo/` and `invalid/repo/format/`: `tests/tools/tool-error-handling.test.ts:351-415`
   pass these as `repository` to the deploy tools, which treat a non-URL repository as a path.
 - `process.chdir` appears in 6 test files: `tests/tools/simple-coverage.test.ts`,
