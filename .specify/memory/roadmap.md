@@ -1,7 +1,16 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 1.2.1 → 1.3.0
+Version change: 1.3.0 → 1.4.0
+Bump rationale: MINOR — 006 specced (status) and its scope narrowed: the jest preset change
+moves to Scope (out).
+Changes this revision (owner go-ahead 2026-12-07):
+  - 006: planned → specced; spec dir specs/006-test-infrastructure/; the preset change moves to
+    Scope (out) with the reason; notes record the owner's part in the planning PR.
+Specs affected: 006
+Open questions added/resolved: none
+
+Prior: Version change: 1.2.1 → 1.3.0
 Bump rationale: MINOR — two new planned items, 006 (test infrastructure) and 007 (server
 structure), from the 2026-12-06 pre-planning review. The footer is corrected too: it still said
 1.2.0 after the 1.2.1 change, and 004's status change to verified (forge run 20261207T160913Z)
@@ -161,7 +170,7 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** · **s
   kept Jest workers alive (fixed in 001 by not starting timers in constructors). Deferred: the
   owner doesn't see their value yet.
 
-### 006 — Test infrastructure: run the suite the same way everywhere  [status: planned]
+### 006 — Test infrastructure: run the suite the same way everywhere  [status: specced]
 
 - **Description:** The suite itself is quick (about 50 s single-process, about 20 s with two
   workers), but how it runs makes it slow, noisy and environment-dependent: jest has no worker
@@ -174,15 +183,20 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** · **s
   silenced in CI (or a console-mocking setup file); tests that write files use temp folders
   (`.documcp/memory`, `backup_*.json`, `user/`, `invalid/`, `process.chdir` in 6 files); one CI
   test run instead of three, with the benchmarks split out of the default `testMatch` and their
-  timing assertion made non-flaky; the jest preset made honest (drop the unused ESM settings, add
-  `isolatedModules`).
+  timing assertion made non-flaky; ~~the jest preset made honest (drop the unused ESM settings, add
+  `isolatedModules`)~~ (moved to Scope (out), 2026-12-07).
 - **Scope (out):** moving to another test runner (Vitest doesn't touch these causes); new tests
-  for features; coverage targets.
+  for features; coverage targets; the jest preset change (with `isolatedModules`, ts-jest stops
+  type-checking test files, and that check is what caught the 004 hidden test's errors; the
+  owner decides it separately).
 - **Depends on:** none
+- **Spec dir:** specs/006-test-infrastructure/
 - **Notes:** from the 2026-12-06 pre-planning review (Chalkeus case study:
   https://github.com/tosin2013/chalkeus/blob/main/docs/case-study-documcp-review.md, findings
   4–9). The git-dependent test was fixed separately (#233). Chalkeus forge pins the workers in
-  its own test command meanwhile (`--maxWorkers=2 --silent`). About a day.
+  its own test command meanwhile (`--maxWorkers=2 --silent`). About a day. 2026-12-07: specced;
+  the owner's part (`test:performance` sets `RUN_BENCHMARKS=1`; CI runs the suite once) lands in
+  the planning PR, since `package.json` and `.github/` are the owner's (constitution VI, VIII).
 
 ### 007 — Server structure: a tool registry instead of one 3,900-line file  [status: planned]
 
@@ -222,4 +236,4 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** · **s
 
 ---
 
-**Version**: 1.3.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-07
+**Version**: 1.4.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-07

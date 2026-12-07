@@ -43,16 +43,9 @@ jobs:
       - name: Lint code
         run: npm run lint
 
-      - name: Run tests
-        run: npm test
-
-      - name: Clean up memory files before coverage run
-        run: rm -rf .documcp
-
-      - name: Save test results JSON
-        if: failure() && matrix.node-version == '24.x'
-        run: npm test -- --json --outputFile=test-results.json 2>/dev/null || true
-        continue-on-error: true
+      # One run gives the results, the coverage and the JSON file the issue job reads (roadmap 006).
+      - name: Run tests with coverage
+        run: npm test -- --coverage --json --outputFile=test-results.json
 
       - name: Upload test results artifact
         if: failure() && matrix.node-version == '24.x'
@@ -62,9 +55,6 @@ jobs:
           path: test-results.json
           if-no-files-found: warn
           retention-days: 7
-
-      - name: Run tests with coverage
-        run: npm test -- --coverage
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v3

@@ -15,7 +15,7 @@
     "start": "node dist/index.js",
     "test": "jest",
     "test:coverage": "jest --coverage",
-    "test:performance": "jest --testPathPattern=benchmarks && npm run benchmark:scale",
+    "test:performance": "RUN_BENCHMARKS=1 jest --testPathPattern=benchmarks && npm run benchmark:scale",
     "test:ci": "jest --coverage --ci --watchAll=false",
     "lint": "eslint . --ext .ts",
     "lint:fix": "eslint . --ext .ts --fix",
