@@ -113,7 +113,7 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** · **s
 - **Scope (out):** publishing to npm and the domain cutover, which the owner does by hand.
 - **Depends on:** 001, 002, 004
 
-### 004 — zod 4 migration  [status: specced]
+### 004 — zod 4 migration  [status: verified]
 
 - **Description:** Move from zod 3 to zod 4, which fixes a high-severity advisory
   (GHSA-mrhx-c7xc-m3w5) that `npm audit --production` reports, and replace `zod-to-json-schema`
