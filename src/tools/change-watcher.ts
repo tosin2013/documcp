@@ -1,6 +1,6 @@
 import { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { toolInputSchema } from "../utils/tool-input-schema.js";
 import { ChangeWatcher } from "../utils/change-watcher.js";
 import { formatMCPResponse, MCPContentWrapper } from "../types/api.js";
 
@@ -153,5 +153,5 @@ export const changeWatcherTool: Tool = {
   name: "change_watcher",
   description:
     "Watch code changes and trigger documentation drift detection in near real-time.",
-  inputSchema: zodToJsonSchema(changeWatcherSchema) as any,
+  inputSchema: toolInputSchema(changeWatcherSchema) as any,
 };

@@ -49,9 +49,8 @@ describe("checkDocumentationLinks", () => {
       const formatted = formatMCPResponse(result);
       expect(formatted.isError).toBe(true);
       const contentText = formatted.content.map((c) => c.text).join(" ");
-      expect(contentText).toContain(
-        "Number must be greater than or equal to 1000",
-      );
+      expect(contentText).toContain("too_small");
+      expect(contentText).toContain("timeout_ms");
     });
 
     test("should validate max_concurrent_checks parameter", async () => {
@@ -63,7 +62,8 @@ describe("checkDocumentationLinks", () => {
       const formatted = formatMCPResponse(result);
       expect(formatted.isError).toBe(true);
       const contentText = formatted.content.map((c) => c.text).join(" ");
-      expect(contentText).toContain("Number must be less than or equal to 20");
+      expect(contentText).toContain("too_big");
+      expect(contentText).toContain("max_concurrent_checks");
     });
   });
 
