@@ -26,9 +26,10 @@ One slice: the item is built whole by one Chalkeus forge run.
 - [ ] T003 [P] [US2] In `tests/tools/tool-error-handling.test.ts`, run the deploy tests that pass
   `"user/test-repo"` and `"invalid/repo/format"` in a temp working directory, restoring the
   previous one afterwards, so those folders aren't created in the project root.
-- [ ] T004 [P] [US2] Find the test that leaves `backup_<timestamp>.json` in the project root
-  (`src/memory/export-import.ts:1429` writes it relative to the working directory) and run it in
-  a temp working directory, restoring the previous one afterwards.
+- [ ] T004 [P] [US2] In `tests/memory/export-import.test.ts`, run the "should create backup
+  before import" test (the only one that leaves `backup_<timestamp>.json` in the project root;
+  `src/memory/export-import.ts:1429` writes it relative to the working directory) in a temp
+  working directory, restoring the previous one afterwards.
 - [ ] T005 [P] [US2] In the 6 test files that call `process.chdir` (research R3), make sure each
   restores the previous working directory even when a test fails (`afterEach`/`afterAll`).
 
