@@ -11,7 +11,7 @@ import {
   ListRootsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { toolInputSchema } from "./utils/tool-input-schema.js";
 import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
 import path, { dirname, join } from "path";
@@ -1730,7 +1730,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
   tools: TOOLS.map((tool) => ({
     name: tool.name,
     description: tool.description,
-    inputSchema: zodToJsonSchema(tool.inputSchema),
+    inputSchema: toolInputSchema(tool.inputSchema),
   })),
 }));
 

@@ -54,12 +54,25 @@ describe("testLocalDeployment", () => {
 
     it("should handle unsupported SSG gracefully", async () => {
       // This should throw a ZodError due to input validation
-      await expect(
-        testLocalDeployment({
+      let caught: any;
+      try {
+        await testLocalDeployment({
           repositoryPath: testRepoPath,
           ssg: "gatsby" as any,
-        }),
-      ).rejects.toThrow("Invalid enum value");
+        });
+      } catch (error) {
+        caught = error;
+      }
+
+      expect(caught).toBeDefined();
+      expect(caught.issues).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            code: "invalid_value",
+            path: ["ssg"],
+          }),
+        ]),
+      );
     });
   });
 

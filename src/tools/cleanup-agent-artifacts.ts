@@ -270,7 +270,7 @@ export async function cleanupAgentArtifacts(
         error: {
           code: "INVALID_INPUT",
           message: "Invalid input parameters",
-          details: error.errors,
+          details: error.issues,
           resolution: "Check the input schema and provide valid parameters",
         },
         metadata: {

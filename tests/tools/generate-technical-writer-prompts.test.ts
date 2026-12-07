@@ -26,7 +26,8 @@ describe("generate-technical-writer-prompts", () => {
       const result = await generateTechnicalWriterPrompts({});
 
       expect(result.isError).toBe(true);
-      expect(result.content[0].text).toContain("Required");
+      expect(result.content[0].text).toContain("invalid_type");
+      expect(result.content[0].text).toContain("project_path");
     });
 
     it("should accept valid context_sources", async () => {
