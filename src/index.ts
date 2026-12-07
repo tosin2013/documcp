@@ -68,6 +68,7 @@ import {
   isPathAllowed,
   getPermissionDeniedMessage,
 } from "./utils/permission-checker.js";
+import { findDeniedPathArg } from "./utils/tool-path-args.js";
 import { promises as fs } from "fs";
 import { generateTechnicalWriterPrompts } from "./prompts/technical-writer-prompts.js";
 import {
@@ -2535,6 +2536,26 @@ function wrapToolResult<T>(result: T, _toolName: string) {
 server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
   const { name, arguments: args } = request.params;
 
+  // Every tool's path arguments (TOOL_PATH_ARGS) are checked here, before any
+  // tool runs, so no tool can skip the allowed-roots check.
+  const deniedPath = findDeniedPathArg(name, args, allowedRoots);
+  if (deniedPath !== null) {
+    return formatMCPResponse({
+      success: false,
+      error: {
+        code: "PERMISSION_DENIED",
+        message: getPermissionDeniedMessage(deniedPath, allowedRoots),
+        resolution:
+          "Request access to this directory by starting the server with --root argument, or use a path within allowed roots.",
+      },
+      metadata: {
+        toolVersion: packageJson.version,
+        executionTime: 0,
+        timestamp: new Date().toISOString(),
+      },
+    });
+  }
+
   try {
     switch (name) {
       case "analyze_repository": {
@@ -2603,25 +2624,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
       }
 
       case "setup_structure": {
-        // Check if basePath is allowed
-        const basePath = (args as any)?.basePath;
-        if (basePath && !isPathAllowed(basePath, allowedRoots)) {
-          return formatMCPResponse({
-            success: false,
-            error: {
-              code: "PERMISSION_DENIED",
-              message: getPermissionDeniedMessage(basePath, allowedRoots),
-              resolution:
-                "Request access to this directory by starting the server with --root argument.",
-            },
-            metadata: {
-              toolVersion: packageJson.version,
-              executionTime: 0,
-              timestamp: new Date().toISOString(),
-            },
-          });
-        }
-
+        // Its `path` is checked by findDeniedPathArg above.
         const result = await setupStructure(args);
         return wrapToolResult(result, "setup_structure");
       }
