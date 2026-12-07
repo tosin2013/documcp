@@ -6,12 +6,18 @@ import { describe, it, expect, beforeEach, afterEach } from "@jest/globals";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
+import { spawnSync } from "child_process";
 import { simpleGit } from "simple-git";
 import {
   validateDocumentationFreshness,
   type ValidateDocumentationFreshnessInput,
 } from "../../src/tools/validate-documentation-freshness.js";
 import { parseDocFrontmatter } from "../../src/utils/freshness-tracker.js";
+
+// This test needs the git binary. Images without it (for example a minimal Node
+// container) skip it instead of failing with `spawn git ENOENT`.
+const gitAvailable = spawnSync("git", ["--version"]).status === 0;
+const itWithGit = gitAvailable ? it : it.skip;
 
 describe("validate_documentation_freshness Tool", () => {
   let tempDir: string;
@@ -159,7 +165,7 @@ documcp:
   });
 
   describe("Git Integration", () => {
-    it("should add git commit hash when git is available", async () => {
+    itWithGit("should add git commit hash when git is available", async () => {
       // Initialize git repo
       const git = simpleGit(projectDir);
       await git.init();
