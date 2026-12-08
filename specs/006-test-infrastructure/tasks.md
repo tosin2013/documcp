@@ -32,15 +32,19 @@ One slice: the item is built whole by one Chalkeus forge run.
   working directory, restoring the previous one afterwards.
 - [ ] T005 [P] [US2] In the 6 test files that call `process.chdir` (research R3), make sure each
   restores the previous working directory even when a test fails (`afterEach`/`afterAll`).
+- [ ] T006 [P] [US2] In `tests/tools/validate-content.test.ts` (line 11) and
+  `tests/tools/deploy-site.test.ts` (line 25), build the test temp folder under `os.tmpdir()`
+  instead of `path.join(__dirname, "../../.tmp/...")`, so no `.tmp/` folder is created in the
+  project root.
 
 ## Phase 3: User Story 3 - Benchmarks run only when asked for (Priority: P2)
 
-- [ ] T006 [US3] In `jest.config.js`, add `<rootDir>/tests/benchmarks/` to
+- [ ] T007 [US3] In `jest.config.js`, add `<rootDir>/tests/benchmarks/` to
   `testPathIgnorePatterns` unless `process.env.RUN_BENCHMARKS` is set.
 
 ## Phase 4: Verification
 
-- [ ] T007 Run `CI=true npx jest` from a clean checkout: it passes with under 50 KB of output, and
+- [ ] T008 Run `CI=true npx jest` from a clean checkout: it passes with under 50 KB of output, and
   afterwards `git status --porcelain --ignored` lists nothing outside `node_modules/` and
   `coverage/`; `npm test -- --coverage` passes its thresholds.
 
