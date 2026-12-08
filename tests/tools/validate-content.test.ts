@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "@jest/globals";
 import * as fs from "fs/promises";
 import * as path from "path";
+import * as os from "os";
 import {
   handleValidateDiataxisContent,
   validateGeneralContent,
@@ -8,7 +9,7 @@ import {
 import { ValidationResult } from "../../src/tools/validate-content.js";
 
 describe("Content Validation Tool", () => {
-  const testTempDir = path.join(__dirname, "../../.tmp/test-validation");
+  const testTempDir = path.join(os.tmpdir(), "documcp-test-validation");
 
   beforeEach(async () => {
     // Create test directory

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "@jest/globals";
 import * as fs from "fs/promises";
 import * as path from "path";
+import * as os from "os";
 import { deployPages } from "../../src/tools/deploy-pages.js";
 
 /**
@@ -22,7 +23,7 @@ function allText(result: { content: any[] }): string {
 }
 
 describe("deploy_site (deployPages with target param)", () => {
-  const testTempDir = path.join(__dirname, "../../.tmp/test-deploy-site");
+  const testTempDir = path.join(os.tmpdir(), "documcp-test-deploy-site");
 
   beforeEach(async () => {
     await fs.mkdir(testTempDir, { recursive: true });

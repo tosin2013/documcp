@@ -428,28 +428,37 @@ describe("MemoryExportImportSystem", () => {
     });
 
     test("should create backup before import", async () => {
-      // Add some existing data
-      memoryManager.setContext({ projectId: "existing-data" });
-      await memoryManager.remember("analysis", { existing: true });
+      // `createBackup` writes `backup_<timestamp>.json` relative to the
+      // working directory, so run from the temp directory to keep it out of
+      // the project root (it is cleaned up with tempDir in `afterEach`).
+      const originalCwd = process.cwd();
+      process.chdir(tempDir);
+      try {
+        // Add some existing data
+        memoryManager.setContext({ projectId: "existing-data" });
+        await memoryManager.remember("analysis", { existing: true });
 
-      const importOptions: ImportOptions = {
-        format: "json",
-        mode: "replace",
-        validation: "loose",
-        conflictResolution: "overwrite",
-        backup: true,
-        dryRun: false,
-      };
+        const importOptions: ImportOptions = {
+          format: "json",
+          mode: "replace",
+          validation: "loose",
+          conflictResolution: "overwrite",
+          backup: true,
+          dryRun: false,
+        };
 
-      const result = await exportImportSystem.importMemories(
-        testExportPath,
-        importOptions,
-      );
+        const result = await exportImportSystem.importMemories(
+          testExportPath,
+          importOptions,
+        );
 
-      expect(result.success).toBe(true);
-      // Backup creation is handled internally during import process
-      // Verify that the import was successful
-      expect(result.success).toBe(true);
+        expect(result.success).toBe(true);
+        // Backup creation is handled internally during import process
+        // Verify that the import was successful
+        expect(result.success).toBe(true);
+      } finally {
+        process.chdir(originalCwd);
+      }
     });
   });
 

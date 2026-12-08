@@ -1,3 +1,6 @@
+const isCI = Boolean(process.env.CI) && process.env.CI !== "false";
+const runBenchmarks = process.env.RUN_BENCHMARKS === "1";
+
 export default {
   preset: "ts-jest/presets/default-esm",
   testEnvironment: "node",
@@ -9,6 +12,9 @@ export default {
     "<rootDir>/tests/performance/memory-load-testing.test.ts",
     "<rootDir>/tests/utils/artifact-detector.test.ts",
     "<rootDir>/tests/tools/cleanup-agent-artifacts.test.ts",
+    // Benchmarks run only through `npm run test:performance`, which sets
+    // RUN_BENCHMARKS=1; exclude them from the default run.
+    ...(runBenchmarks ? [] : ["<rootDir>/tests/benchmarks/"]),
   ],
   transform: {
     "^.+\\.ts$": [
@@ -85,4 +91,8 @@ export default {
     "^(\\.{1,2}/.*)\\.js$": "$1",
   },
   setupFilesAfterEnv: ["<rootDir>/tests/setup.ts"],
+  // In CI (and small containers), cap the worker pool and silence console
+  // output so the run fits a 3.5 CPU / 4 GiB container and its log stays
+  // readable. Local runs keep jest's defaults and full console output.
+  ...(isCI ? { maxWorkers: 2, silent: true } : {}),
 };
