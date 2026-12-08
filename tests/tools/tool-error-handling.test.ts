@@ -346,6 +346,19 @@ describe("Tool Error Handling and Edge Cases", () => {
   });
 
   describe("Deployment Setup Error Handling", () => {
+    // `deployPages` treats a non-URL repository as a path relative to the
+    // working directory, so these tests run from the per-test temp directory
+    // to avoid creating `user/` and `invalid/` in the project root.
+    const originalCwd = process.cwd();
+
+    beforeEach(() => {
+      process.chdir(tempDir);
+    });
+
+    afterEach(() => {
+      process.chdir(originalCwd);
+    });
+
     it("should handle repositories without proper configuration", async () => {
       const result = await deployPages({
         repository: "invalid/repo/format",
