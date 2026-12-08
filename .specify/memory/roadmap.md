@@ -170,7 +170,7 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** · **s
   kept Jest workers alive (fixed in 001 by not starting timers in constructors). Deferred: the
   owner doesn't see their value yet.
 
-### 006 — Test infrastructure: run the suite the same way everywhere  [status: specced]
+### 006 — Test infrastructure: run the suite the same way everywhere  [status: verified]
 
 - **Description:** The suite itself is quick (about 50 s single-process, about 20 s with two
   workers), but how it runs makes it slow, noisy and environment-dependent: jest has no worker
