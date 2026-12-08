@@ -9,11 +9,15 @@ import {
 import { ValidationResult } from "../../src/tools/validate-content.js";
 
 describe("Content Validation Tool", () => {
-  const testTempDir = path.join(os.tmpdir(), "documcp-test-validation");
+  // A fresh, randomly named folder per test (fs.mkdtemp), not a fixed name in
+  // the shared temp folder.
+  let testTempDir: string;
 
   beforeEach(async () => {
     // Create test directory
-    await fs.mkdir(testTempDir, { recursive: true });
+    testTempDir = await fs.mkdtemp(
+      path.join(os.tmpdir(), "documcp-test-validation-"),
+    );
   });
 
   afterEach(async () => {
