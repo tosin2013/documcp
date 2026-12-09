@@ -24,7 +24,9 @@ them; every other tool still works through the old `switch`.
 - [ ] T002 [US1] Add `src/server.ts` with `createServer({ allowedRoots })` and
   `startServer(options)`: move the `Server` creation and the list/call/prompt/resource/roots
   handlers out of `src/index.ts`, with no module-level side effects; `src/index.ts` reads
-  `--root` and calls `startServer`.
+  `--root` and calls `startServer`. Code that imports `TOOLS` from `src/index.ts` keeps
+  working: `src/tools/generate-llm-context.ts` loads it with a dynamic import of
+  `../index.js` (point it at `../server.js`, and re-export `TOOLS` from `src/index.ts`).
 - [ ] T003 [US1] In `tools/call`, for a registered tool: run the allowed-roots check from its
   `pathArgs`, parse the arguments once with its schema (a parse error returns today's
   `TOOL_EXECUTION_ERROR`), then call its handler; an unregistered name falls through to the old
