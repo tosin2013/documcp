@@ -1,7 +1,18 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 1.3.0 → 1.4.0
+Version change: 1.4.0 → 1.5.0
+Bump rationale: MINOR — 007 specced (status), with a material outcome change: tools/list changes
+for two tools whose published schema disagrees with the one they run (owner decision: the
+runtime schema wins). 006's status change to verified (forge run 20261208T145100Z, fc44876)
+didn't bump the version either; this revision records it.
+Changes this revision (owner go-ahead 2026-12-08):
+  - 007: planned → specced; spec dir specs/007-tool-registry/; outcome says which two tools'
+    published schemas change; notes record the two owner decisions and the three slices.
+Specs affected: 006 (recorded), 007
+Open questions added/resolved: none
+
+Prior: Version change: 1.3.0 → 1.4.0
 Bump rationale: MINOR — 006 specced (status) and its scope narrowed: the jest preset change
 moves to Scope (out).
 Changes this revision (owner go-ahead 2026-12-07):
@@ -198,7 +209,7 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** · **s
   the owner's part (`test:performance` sets `RUN_BENCHMARKS=1`; CI runs the suite once) lands in
   the planning PR, since `package.json` and `.github/` are the owner's (constitution VI, VIII).
 
-### 007 — Server structure: a tool registry instead of one 3,900-line file  [status: planned]
+### 007 — Server structure: a tool registry instead of one 3,900-line file  [status: specced]
 
 - **Description:** `src/index.ts` holds every tool's schema, the prompts and resources, and one
   ~52-case `switch`; each tool change edits it in up to three places, so parallel branches
@@ -207,7 +218,9 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** · **s
 - **Outcome:** each tool is one registration (name, schema, handler, path arguments) and
   `index.ts` loops over them; one schema per tool, parsed once before dispatch; the server can be
   imported without starting it; `tools/list` output is unchanged (004's schema snapshot checks
-  it).
+  it) except two published schemas corrected to what the tools already run:
+  `evaluate_readme_health.readme_path` gains `minLength: 1` and `optimize_readme`'s
+  `preserve_existing` defaults to `false` (007's contract).
 - **Scope (in):** a tool registry; moving each tool's schema next to its handler and removing
   the duplicate and unused `Tool` objects; central validation; folding the path-argument table
   (`src/utils/tool-path-args.ts`, #232) and the remaining per-tool path checks into the registry;
@@ -218,6 +231,12 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** · **s
 - **Notes:** from the same review (findings 10–13). Do it after 004 (its schema snapshot is the
   safety net, and #232's table is the first step) and before 001's US2/US3 and 002, which touch
   identifiers across `index.ts`. Mostly mechanical, but large.
+  Specced 2026-12-08. Owner decisions: where a published schema and the tool's runtime schema
+  differ (2 of 52 tools), the runtime one wins; three slices, one per user story (14, 17 and 21
+  tools), each one forge run merged before the next. Tools that never validated their input
+  (4 src/tools tools, the 18 memory tools, 3 inline handlers) are validated against their
+  published schema.
+- **Spec dir:** specs/007-tool-registry/
 
 ## Open Questions
 
@@ -236,4 +255,4 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** · **s
 
 ---
 
-**Version**: 1.4.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-07
+**Version**: 1.5.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-08
