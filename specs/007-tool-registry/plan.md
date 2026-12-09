@@ -42,11 +42,15 @@ JSON Schema. Jest 29 with ts-jest; about 1,800 tests.
   roots); `startServer(options)` connects the stdio transport and prints today's startup lines.
   No module-level side effects.
 - `tools/call`: look up the registration; run the allowed-roots check from its `pathArgs`; parse
-  the arguments with its schema (a parse error becomes today's `TOOL_EXECUTION_ERROR`); call the
-  handler. In slices 1 and 2, a name without a registration falls through to the old `switch`.
+  the arguments with its schema (a parse error becomes `TOOL_EXECUTION_ERROR`, research R7); call
+  the handler. In slices 1 and 2, a name without a registration falls through to the old `switch`.
 - `src/index.ts`: reads `--root` arguments and calls `startServer`; under 300 lines after slice 3.
 - Prompts and resources may stay in their current form (moved out of `index.ts` with the server
   or into their own modules); their output doesn't change.
+
+- Tests that need the whole server run it in a child process (`node --import tsx`), and the
+  server's import graph avoids `import.meta` (research R8): jest here is CommonJS, can't load
+  ESM-only packages, and counts coverage only for files tests load.
 
 ## Verification
 

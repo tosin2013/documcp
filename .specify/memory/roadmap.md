@@ -1,7 +1,15 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 1.4.0 → 1.5.0
+Version change: 1.5.0 → 1.5.1
+Bump rationale: PATCH — a clarification in 007's notes: invalid arguments get one error code.
+Changes this revision (owner go-ahead 2026-12-09):
+  - 007 notes: with validation before dispatch, every tool answers invalid arguments with
+    TOOL_EXECUTION_ERROR; three tools' own error codes for that case change (research R7).
+Specs affected: 007
+Open questions added/resolved: none
+
+Prior: Version change: 1.4.0 → 1.5.0
 Bump rationale: MINOR — 007 specced (status), with a material outcome change: tools/list changes
 for two tools whose published schema disagrees with the one they run (owner decision: the
 runtime schema wins). 006's status change to verified (forge run 20261208T145100Z, fc44876)
@@ -235,7 +243,9 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** · **s
   differ (2 of 52 tools), the runtime one wins; three slices, one per user story (14, 17 and 21
   tools), each one forge run merged before the next. Tools that never validated their input
   (4 src/tools tools, the 18 memory tools, 3 inline handlers) are validated against their
-  published schema.
+  published schema. Owner decision (2026-12-09): invalid arguments get one error code,
+  `TOOL_EXECUTION_ERROR`, for every tool; tools that answered with their own code
+  (`analyze_readme`, `readme_best_practices`, `manage_preferences` in slice 1) change.
 - **Spec dir:** specs/007-tool-registry/
 
 ## Open Questions
@@ -255,4 +265,4 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** · **s
 
 ---
 
-**Version**: 1.5.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-08
+**Version**: 1.5.1 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-09

@@ -35,8 +35,9 @@ its tools and compare them with the contract; call a group A tool through the se
    compared by tool name: slice 1 changes no published schema.
 3. **Given** a group A tool (for example `analyze_repository`), **When** it is called with valid
    arguments, **Then** the result is the same as before the change; **When** it is called with
-   invalid arguments, **Then** the response is the same `TOOL_EXECUTION_ERROR` it is today, with
-   the same message.
+   arguments its schema rejects, **Then** the response is a `TOOL_EXECUTION_ERROR` whose message
+   is the schema's parse error, and the tool's code does not run (for most group A tools that is
+   exactly today's response; research R7 lists the three whose error code changes).
 4. **Given** a group A tool, **When** its registration is inspected, **Then** its schema is the
    one object its tool file exports and validates with (no second copy in `index.ts`), and its
    path arguments are declared in the registration.
@@ -116,8 +117,11 @@ roots.
   after slices 2 and 3 (after slice 1 it equals 004's snapshot, since the two corrected tools
   move in slice 2).
 - **FR-003**: The server MUST parse a call's arguments with the tool's schema once, before the
-  handler runs, and pass the parsed arguments to the handler; a parse failure MUST produce
-  today's `TOOL_EXECUTION_ERROR` response with the parse error's message.
+  handler runs, and pass the parsed arguments to the handler; a parse failure MUST produce a
+  `TOOL_EXECUTION_ERROR` response (the server's existing error response) with the parse error's
+  message, without running the handler. This applies to every tool, including those that today
+  catch their own parse error and answer with their own code (owner decision 2026-12-08,
+  research R7).
 - **FR-004**: Importing the server module MUST NOT start the server, connect a transport, read
   `process.argv` or print; the binary entry point (`src/index.ts`, `dist/index.js`) reads
   `--root` and starts it, so `node dist/index.js` behaves as today.
@@ -125,7 +129,8 @@ roots.
   path arguments, covering at least every argument in today's `TOOL_PATH_ARGS`; per-tool copies
   of the check in `index.ts` are removed (slice 3).
 - **FR-006**: No behaviour changes beyond FR-002's two schema corrections and FR-003's validation
-  of tools that didn't validate: for valid arguments every tool returns what it returns today;
+  (tools that didn't validate now do, and invalid input gets one error code): for valid
+  arguments every tool returns what it returns today;
   prompts, resources and roots are unchanged.
 - **FR-007**: The full suite and the coverage thresholds MUST still pass; tests that read
   `src/index.ts`'s text to find schemas (`tests/utils/tool-path-args.test.ts`) are updated to read
@@ -180,6 +185,9 @@ The union of the slices' lists below, for a check or run of the whole item.
 
 - Owner decision (2026-12-08): where a tool's published schema and its runtime schema differ,
   the runtime one wins (research R2); the contract records the two resulting changes.
+- Owner decision (2026-12-08): invalid arguments get one error code, `TOOL_EXECUTION_ERROR`,
+  for every tool, replacing the codes some tools return today for their own parse failures
+  (research R7).
 - Owner decision (2026-12-08): three slices, one per user story, each built by one forge run and
   merged before the next starts.
 - 004's snapshot (`specs/004-zod-4-migration/contracts/tool-schemas.json`) equals today's
