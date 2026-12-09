@@ -37,7 +37,9 @@ them; every other tool still works through the old `switch`.
   tool file exports its schema (with the published field descriptions) and its registration (the
   `switch` case's body, unchanged, as the handler; `pathArgs` equal to its `TOOL_PATH_ARGS`
   entry); remove its `TOOLS` entry, its `case` and its per-tool `isPathAllowed` check.
-- [ ] T005 [US1] Tests: importing `src/server.ts` starts nothing; `tools/list` from
+- [ ] T005 [US1] Tests (run the server in a child process with `node --import tsx`, research
+  R8): importing `src/server.ts` starts nothing; an invalid call returns `TOOL_EXECUTION_ERROR`
+  (research R7); `tools/list` from
   `createServer` equals 004's snapshot (`specs/004-zod-4-migration/contracts/tool-schemas.json`)
   by name; update
   `tests/utils/tool-path-args.test.ts` to find group A schemas in the registrations.

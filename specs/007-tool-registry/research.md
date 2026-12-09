@@ -95,3 +95,42 @@ and a 40-minute deadline.
 **Decision:** each registration declares `pathArgs`; the central check reads them. Slice 3
 replaces `TOOL_PATH_ARGS` with the registrations and removes the per-tool checks; until then a
 registration's `pathArgs` must match the table's entry for that tool.
+
+## R7 — How tools answer invalid arguments today
+
+Each group A tool was called with `{}` through the built server (`dist/index.js`) on `1c85eac`:
+
+| Tools | Today's answer |
+|---|---|
+| analyze_repository, recommend_ssg, generate_config, setup_structure, setup_playwright_tests, deploy_site, verify_deployment, detect_documentation_gaps, test_local_deployment, validate_readme_checklist | `TOOL_EXECUTION_ERROR`, message = the zod parse error (the tool's `parse` throws; the server's catch formats it) |
+| analyze_readme, readme_best_practices | `ANALYSIS_FAILED`, message "Failed to analyze README", the parse error in `details` (the tool catches it) |
+| manage_preferences | `PREFERENCE_MANAGEMENT_FAILED` (the tool catches it) |
+| check_documentation_links | `NO_DOCUMENTATION_FILES` (`{}` is valid: every field has a default) |
+
+**Decision (owner, 2026-12-08):** with validation before dispatch, every tool answers arguments
+its schema rejects with `TOOL_EXECUTION_ERROR` and the parse error as the message; the three
+tool-specific codes above change. Slices 2 and 3 apply the same rule to their tools. Calls with
+valid arguments are unaffected.
+
+## R8 — Testing the server under this repository's jest setup
+
+Measured while checking the plan on `1c85eac`:
+
+- jest runs ts-jest in CommonJS mode. `import.meta` in any module a test loads fails to compile
+  (TS1343; `src/utils/ast-tree-sitter.ts` documents this), and ESM-only packages fail to load
+  (`globby`, used by `src/utils/code-scanner.ts`, `src/utils/artifact-detector.ts` and
+  `src/tools/cleanup-agent-artifacts.ts`; the reason `jest.config.js` ignores two test files).
+  A module that imports every tool, like the server, can't be imported by a jest test as is.
+- Coverage counts only the files the tests load. A test that imports the server loads many
+  files no test exercised before (for example `src/tools/populate-content.ts`) and drops global
+  coverage below the thresholds (measured: lines 90% → 76%).
+- `tsx` is a declared dependency: `node --import tsx <script>` loads the server's sources in a
+  child process in about half a second, offline. A test that runs the server that way (and
+  reads a JSON report from it) checks it without loading it into jest, so neither problem
+  applies.
+
+**Consequences for the slices:** the server module and what it imports must not use
+`import.meta` if a jest test is to import them (the package version can be read without it);
+tests that need the whole server run it in a child process. `jest.config.js` stays unchanged
+(not in the allowed paths).
+
