@@ -23,10 +23,14 @@ function allText(result: { content: any[] }): string {
 }
 
 describe("deploy_site (deployPages with target param)", () => {
-  const testTempDir = path.join(os.tmpdir(), "documcp-test-deploy-site");
+  // A fresh, randomly named folder per test (fs.mkdtemp), not a fixed name in
+  // the shared temp folder.
+  let testTempDir: string;
 
   beforeEach(async () => {
-    await fs.mkdir(testTempDir, { recursive: true });
+    testTempDir = await fs.mkdtemp(
+      path.join(os.tmpdir(), "documcp-test-deploy-site-"),
+    );
   });
 
   afterEach(async () => {
