@@ -1,11 +1,15 @@
 import { z } from "zod";
 import { promises as fs } from "fs";
 import path from "path";
-import { MCPToolResponse } from "../types/api.js";
+import { MCPToolResponse, formatMCPResponse } from "../types/api.js";
+import type { ToolRegistration } from "./registry.js";
 
 // Input validation schema
-const AnalyzeReadmeInputSchema = z.object({
-  project_path: z.string().min(1, "Project path is required"),
+export const AnalyzeReadmeInputSchema = z.object({
+  project_path: z
+    .string()
+    .min(1, "Project path is required")
+    .describe("Path to the project directory containing README"),
   target_audience: z
     .enum([
       "community_contributors",
@@ -14,12 +18,20 @@ const AnalyzeReadmeInputSchema = z.object({
       "general",
     ])
     .optional()
-    .default("community_contributors"),
+    .default("community_contributors")
+    .describe("Target audience for analysis"),
   optimization_level: z
     .enum(["light", "moderate", "aggressive"])
     .optional()
-    .default("moderate"),
-  max_length_target: z.number().min(50).max(1000).optional().default(300),
+    .default("moderate")
+    .describe("Level of optimization suggestions"),
+  max_length_target: z
+    .number()
+    .min(50)
+    .max(1000)
+    .optional()
+    .default(300)
+    .describe("Target maximum length in lines"),
 });
 
 export type AnalyzeReadmeInput = z.infer<typeof AnalyzeReadmeInputSchema>;
@@ -600,3 +612,17 @@ function generateNextSteps(
 
   return steps;
 }
+
+export const analyzeReadmeRegistration: ToolRegistration<
+  z.infer<typeof AnalyzeReadmeInputSchema>
+> = {
+  name: "analyze_readme",
+  description:
+    "Comprehensive README analysis with length assessment, structure evaluation, and optimization opportunities",
+  inputSchema: AnalyzeReadmeInputSchema,
+  handler: async (args) => {
+    const result = await analyzeReadme(args);
+    return formatMCPResponse(result);
+  },
+  pathArgs: ["project_path"],
+};

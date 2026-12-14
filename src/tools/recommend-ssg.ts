@@ -1,11 +1,20 @@
 import { z } from "zod";
-import { MCPToolResponse, formatMCPResponse } from "../types/api.js";
+import {
+  MCPToolResponse,
+  formatMCPResponse,
+  wrapToolResult,
+} from "../types/api.js";
+import {
+  rememberRecommendation,
+  getProjectInsights,
+} from "../memory/index.js";
 import {
   getKnowledgeGraph,
   getProjectContext,
   getMemoryManager,
 } from "../memory/kg-integration.js";
 import { getUserPreferenceManager } from "../memory/user-preferences.js";
+import type { ToolRegistration } from "./registry.js";
 
 // SSG scoring matrix based on ADR-003
 export interface SSGRecommendation {
@@ -29,9 +38,15 @@ export interface SSGRecommendation {
   };
 }
 
-const inputSchema = z.object({
-  analysisId: z.string(),
-  userId: z.string().optional().default("default"),
+export const recommendSSGInputSchema = z.object({
+  analysisId: z.string().describe("ID from previous repository analysis"),
+  userId: z
+    .string()
+    .optional()
+    .default("default")
+    .describe(
+      "User ID for personalized recommendations based on usage history",
+    ),
   preferences: z
     .object({
       priority: z.enum(["simplicity", "features", "performance"]).optional(),
@@ -41,6 +56,8 @@ const inputSchema = z.object({
     })
     .optional(),
 });
+
+export type RecommendSSGInput = z.infer<typeof recommendSSGInputSchema>;
 
 /**
  * Phase 2.1: Retrieve historical deployment data from knowledge graph
@@ -284,7 +301,7 @@ export async function recommendSSG(
   context?: any,
 ): Promise<{ content: any[] }> {
   const startTime = Date.now();
-  const { analysisId, userId, preferences } = inputSchema.parse(args);
+  const { analysisId, userId, preferences } = recommendSSGInputSchema.parse(args);
 
   const prioritizeSimplicity = preferences?.priority === "simplicity";
   const ecosystemPreference = preferences?.ecosystem;
@@ -860,3 +877,27 @@ function getAlternatives(
     .sort((a, b) => b.score - a.score)
     .slice(0, 2); // Return top 2 alternatives
 }
+
+export const recommendSSGRegistration: ToolRegistration<RecommendSSGInput> = {
+  name: "recommend_ssg",
+  description:
+    "Recommend the best static site generator based on project analysis and user preferences",
+  inputSchema: recommendSSGInputSchema,
+  handler: async (args, extra) => {
+    const result = await recommendSSG(args, extra);
+
+    // Remember recommendation
+    if (args.analysisId && typeof args.analysisId === "string") {
+      const memoryId = await rememberRecommendation(args.analysisId, result);
+      (result as any).memoryId = memoryId;
+
+      // Get project history if available
+      const projectInsights = await getProjectInsights(args.analysisId);
+      if (projectInsights.length > 0) {
+        (result as any).projectHistory = projectInsights;
+      }
+    }
+    return wrapToolResult(result, "recommend_ssg");
+  },
+  pathArgs: [],
+};

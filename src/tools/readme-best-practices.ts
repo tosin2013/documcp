@@ -1,10 +1,11 @@
 import { readFile, writeFile, mkdir } from "fs/promises";
 import { join } from "path";
 import { z } from "zod";
-import { MCPToolResponse } from "../types/api.js";
+import { MCPToolResponse, formatMCPResponse } from "../types/api.js";
+import type { ToolRegistration } from "./registry.js";
 
 // Input validation schema
-const ReadmeBestPracticesInputSchema = z.object({
+export const ReadmeBestPracticesInputSchema = z.object({
   readme_path: z.string().describe("Path to the README file to analyze"),
   project_type: z
     .enum(["library", "application", "tool", "documentation", "framework"])
@@ -1000,3 +1001,17 @@ function generateNextSteps(
 
   return nextSteps;
 }
+
+export const readmeBestPracticesRegistration: ToolRegistration<
+  z.infer<typeof ReadmeBestPracticesInputSchema>
+> = {
+  name: "readme_best_practices",
+  description:
+    "Analyze README files against best practices checklist and generate templates for improvement",
+  inputSchema: ReadmeBestPracticesInputSchema,
+  handler: async (args) => {
+    const result = await readmeBestPractices(args);
+    return formatMCPResponse(result);
+  },
+  pathArgs: ["readme_path", "output_directory"],
+};

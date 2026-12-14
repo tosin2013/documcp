@@ -10,11 +10,11 @@ async function getToolDefinitions(): Promise<any[]> {
   if (cachedTools) return cachedTools;
 
   try {
-    const indexModule = await import("../index.js");
-    cachedTools = indexModule.TOOLS || [];
+    const serverModule = await import("../server.js");
+    cachedTools = serverModule.TOOLS || [];
     return cachedTools;
   } catch (error) {
-    console.warn("Could not load TOOLS from index.js:", error);
+    console.warn("Could not load TOOLS from server.js:", error);
     return [];
   }
 }

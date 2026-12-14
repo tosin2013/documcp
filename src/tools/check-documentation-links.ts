@@ -1,20 +1,65 @@
 import { z } from "zod";
 import { readFile, readdir, stat } from "fs/promises";
 import { join, extname, resolve, relative, dirname } from "path";
-import { MCPToolResponse } from "../types/api.js";
+import { MCPToolResponse, formatMCPResponse } from "../types/api.js";
+import type { ToolRegistration } from "./registry.js";
 
 // Input validation schema
-const LinkCheckInputSchema = z.object({
-  documentation_path: z.string().default("./docs"),
-  check_external_links: z.boolean().default(true),
-  check_internal_links: z.boolean().default(true),
-  check_anchor_links: z.boolean().default(true),
-  timeout_ms: z.number().min(1000).max(30000).default(5000),
-  max_concurrent_checks: z.number().min(1).max(20).default(5),
-  allowed_domains: z.array(z.string()).default([]),
-  ignore_patterns: z.array(z.string()).default([]),
-  fail_on_broken_links: z.boolean().default(false),
-  output_format: z.enum(["summary", "detailed", "json"]).default("detailed"),
+export const LinkCheckInputSchema = z.object({
+  documentation_path: z
+    .string()
+    .optional()
+    .default("./docs")
+    .describe("Path to the documentation directory to check"),
+  check_external_links: z
+    .boolean()
+    .optional()
+    .default(true)
+    .describe("Validate external URLs (slower but comprehensive)"),
+  check_internal_links: z
+    .boolean()
+    .optional()
+    .default(true)
+    .describe("Validate internal file references"),
+  check_anchor_links: z
+    .boolean()
+    .optional()
+    .default(true)
+    .describe("Validate anchor links within documents"),
+  timeout_ms: z
+    .number()
+    .min(1000)
+    .max(30000)
+    .optional()
+    .default(5000)
+    .describe("Timeout for external link requests in milliseconds"),
+  max_concurrent_checks: z
+    .number()
+    .min(1)
+    .max(20)
+    .optional()
+    .default(5)
+    .describe("Maximum concurrent link checks"),
+  allowed_domains: z
+    .array(z.string())
+    .optional()
+    .default([])
+    .describe("Whitelist of allowed external domains (empty = all allowed)"),
+  ignore_patterns: z
+    .array(z.string())
+    .optional()
+    .default([])
+    .describe("URL patterns to ignore during checking"),
+  fail_on_broken_links: z
+    .boolean()
+    .optional()
+    .default(false)
+    .describe("Fail the check if broken links are found"),
+  output_format: z
+    .enum(["summary", "detailed", "json"])
+    .optional()
+    .default("detailed")
+    .describe("Output format for results"),
 });
 
 type LinkCheckInput = z.infer<typeof LinkCheckInputSchema>;
@@ -669,3 +714,17 @@ function generateLinkCheckReport(
     },
   };
 }
+
+export const checkDocumentationLinksRegistration: ToolRegistration<
+  z.infer<typeof LinkCheckInputSchema>
+> = {
+  name: "check_documentation_links",
+  description:
+    "Comprehensive link checking for documentation deployment with external, internal, and anchor link validation",
+  inputSchema: LinkCheckInputSchema,
+  handler: async (args) => {
+    const result = await checkDocumentationLinks(args);
+    return formatMCPResponse(result);
+  },
+  pathArgs: ["documentation_path"],
+};

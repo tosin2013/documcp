@@ -52,7 +52,23 @@ export function findDeniedPathArg(
   allowedRoots: string[],
 ): string | null {
   const names = TOOL_PATH_ARGS[tool];
-  if (!names || typeof args !== "object" || args === null) {
+  if (!names) {
+    return null;
+  }
+  return findDeniedPathArgForNames(names, args, allowedRoots);
+}
+
+/**
+ * Same check as {@link findDeniedPathArg}, but against an explicit list of
+ * path-argument names instead of the `TOOL_PATH_ARGS` table. Used by the
+ * registry, whose registrations declare their own `pathArgs`.
+ */
+export function findDeniedPathArgForNames(
+  names: readonly string[],
+  args: unknown,
+  allowedRoots: string[],
+): string | null {
+  if (!names || names.length === 0 || typeof args !== "object" || args === null) {
     return null;
   }
   const values = args as Record<string, unknown>;

@@ -177,6 +177,30 @@ export function formatMCPResponse<T>(
   };
 }
 
+// Helper to wrap a raw tool result in the standard MCP format. When the result
+// already carries an MCP `content` array it is returned as-is; otherwise it is
+// wrapped in a successful `formatMCPResponse` envelope.
+export function wrapToolResult<T>(result: T, _toolName?: string): MCPContentWrapper | T {
+  if (
+    result &&
+    typeof result === "object" &&
+    "content" in result &&
+    Array.isArray((result as any).content)
+  ) {
+    return result;
+  }
+
+  return formatMCPResponse({
+    success: true,
+    data: result,
+    metadata: {
+      toolVersion: "1.0.0",
+      executionTime: Date.now(),
+      timestamp: new Date().toISOString(),
+    },
+  });
+}
+
 function getRecommendationIcon(type: Recommendation["type"]): string {
   switch (type) {
     case "info":

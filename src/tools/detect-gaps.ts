@@ -1,10 +1,15 @@
 import { z } from "zod";
 import { promises as fs } from "fs";
 import path from "path";
-import { MCPToolResponse, formatMCPResponse } from "../types/api.js";
+import {
+  MCPToolResponse,
+  formatMCPResponse,
+  wrapToolResult,
+} from "../types/api.js";
 import { analyzeRepository } from "./analyze-repository.js";
 import { handleValidateDiataxisContent } from "./validate-content.js";
 import { CodeScanner, CodeAnalysisResult } from "../utils/code-scanner.js";
+import type { ToolRegistration } from "./registry.js";
 
 const inputSchema = z.object({
   repositoryPath: z.string().describe("Path to the repository to analyze"),
@@ -21,6 +26,11 @@ const inputSchema = z.object({
     .optional()
     .default("standard"),
 });
+
+export const detectDocumentationGapsInputSchema = inputSchema;
+export type DetectDocumentationGapsInput = z.infer<
+  typeof detectDocumentationGapsInputSchema
+>;
 
 interface DocumentationGap {
   category: "tutorials" | "how-to" | "reference" | "explanation" | "general";
@@ -751,3 +761,16 @@ function getRecommendedTool(recommendation: string): string {
   if (recommendation.includes("deploy_pages")) return "deploy_pages";
   return "manual";
 }
+
+export const detectDocumentationGapsRegistration: ToolRegistration<DetectDocumentationGapsInput> =
+  {
+    name: "detect_documentation_gaps",
+    description:
+      "Analyze repository and existing documentation to identify missing content and gaps",
+    inputSchema: detectDocumentationGapsInputSchema,
+    handler: async (args) => {
+      const result = await detectDocumentationGaps(args);
+      return wrapToolResult(result, "detect_documentation_gaps");
+    },
+    pathArgs: ["repositoryPath", "documentationPath"],
+  };
