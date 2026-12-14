@@ -3,7 +3,12 @@ import { promises as fs } from "fs";
 import * as path from "path";
 import { spawn, exec } from "child_process";
 import { promisify } from "util";
-import { MCPToolResponse, formatMCPResponse } from "../types/api.js";
+import {
+  MCPToolResponse,
+  formatMCPResponse,
+  wrapToolResult,
+} from "../types/api.js";
+import type { ToolRegistration } from "./registry.js";
 
 const execAsync = promisify(exec);
 
@@ -22,6 +27,11 @@ const inputSchema = z.object({
     .default(false)
     .describe("Skip build step and only start server"),
 });
+
+export const testLocalDeploymentInputSchema = inputSchema;
+export type TestLocalDeploymentInput = z.infer<
+  typeof testLocalDeploymentInputSchema
+>;
 
 interface LocalTestResult {
   repositoryPath: string;
@@ -498,3 +508,16 @@ function getRecommendedTool(step: string): string {
   if (step.includes("verify_deployment")) return "verify_deployment";
   return "manual";
 }
+
+export const testLocalDeploymentRegistration: ToolRegistration<TestLocalDeploymentInput> =
+  {
+    name: "test_local_deployment",
+    description:
+      "Test documentation build and local server before deploying to GitHub Pages",
+    inputSchema: testLocalDeploymentInputSchema,
+    handler: async (args) => {
+      const result = await testLocalDeployment(args);
+      return wrapToolResult(result, "test_local_deployment");
+    },
+    pathArgs: ["repositoryPath"],
+  };

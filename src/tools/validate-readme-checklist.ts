@@ -1,12 +1,28 @@
 import { z } from "zod";
 import { promises as fs } from "fs";
+import { wrapToolResult } from "../types/api.js";
+import type { ToolRegistration } from "./registry.js";
 
 // Input schema
 export const ValidateReadmeChecklistSchema = z.object({
-  readmePath: z.string().min(1, "README path is required"),
-  projectPath: z.string().optional(),
-  strict: z.boolean().default(false),
-  outputFormat: z.enum(["json", "markdown", "console"]).default("console"),
+  readmePath: z
+    .string()
+    .min(1, "README path is required")
+    .describe("Path to the README file to validate"),
+  projectPath: z
+    .string()
+    .optional()
+    .describe("Path to project directory for additional context"),
+  strict: z
+    .boolean()
+    .optional()
+    .default(false)
+    .describe("Use strict validation rules"),
+  outputFormat: z
+    .enum(["json", "markdown", "console"])
+    .optional()
+    .default("console")
+    .describe("Output format for the validation report"),
 });
 
 export type ValidateReadmeChecklistInput = z.infer<
@@ -660,3 +676,17 @@ export async function validateReadmeChecklist(
 
   return await validator.validateReadme(validatedInput);
 }
+
+export const validateReadmeChecklistRegistration: ToolRegistration<
+  z.infer<typeof ValidateReadmeChecklistSchema>
+> = {
+  name: "validate_readme_checklist",
+  description:
+    "Validate README files against community best practices checklist with detailed scoring",
+  inputSchema: ValidateReadmeChecklistSchema,
+  handler: async (args) => {
+    const result = await validateReadmeChecklist(args);
+    return wrapToolResult(result, "validate_readme_checklist");
+  },
+  pathArgs: ["readmePath", "projectPath"],
+};

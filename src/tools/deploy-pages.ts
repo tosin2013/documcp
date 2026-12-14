@@ -1,7 +1,11 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { z } from "zod";
-import { MCPToolResponse, formatMCPResponse } from "../types/api.js";
+import {
+  MCPToolResponse,
+  formatMCPResponse,
+  wrapToolResult,
+} from "../types/api.js";
 import {
   createOrUpdateProject,
   trackDeployment,
@@ -11,9 +15,10 @@ import {
 import { getUserPreferenceManager } from "../memory/user-preferences.js";
 import { getAdapter } from "../deploy-targets/index.js";
 import type { BuildConfig } from "../deploy-targets/types.js";
+import type { ToolRegistration } from "./registry.js";
 
 const inputSchema = z.object({
-  repository: z.string(),
+  repository: z.string().describe("Repository path or URL"),
   ssg: z
     .enum(["jekyll", "hugo", "docusaurus", "mkdocs", "eleventy"])
     .optional()
@@ -25,7 +30,7 @@ const inputSchema = z.object({
     .optional()
     .default("github-pages")
     .describe(
-      "Deployment target. 'github-pages' (default) generates a GitHub Actions workflow. 'vercel' generates vercel.json and a Vercel CLI workflow.",
+      "Deployment target: 'github-pages' (default) or 'vercel'. Vercel generates vercel.json and a Vercel CLI workflow.",
     ),
   branch: z.string().optional().default("gh-pages"),
   customDomain: z.string().optional(),
@@ -34,7 +39,7 @@ const inputSchema = z.object({
     .optional()
     .default(false)
     .describe(
-      "When true and target=vercel, the adapter's CLI command (vercel deploy --prod) is included in next steps",
+      "When true and target=vercel, includes the vercel deploy --prod CLI command in next steps",
     ),
   projectPath: z
     .string()
@@ -44,13 +49,16 @@ const inputSchema = z.object({
   analysisId: z
     .string()
     .optional()
-    .describe("ID from repository analysis for linking and SSG retrieval"),
+    .describe("ID from repository analysis for linking"),
   userId: z
     .string()
     .optional()
     .default("default")
     .describe("User ID for preference tracking"),
 });
+
+export const deploySiteInputSchema = inputSchema;
+export type DeploySiteInput = z.infer<typeof deploySiteInputSchema>;
 
 /**
  * Retrieve SSG from knowledge graph using analysisId
@@ -252,7 +260,7 @@ export async function deployPages(
     projectName,
     analysisId,
     userId,
-  } = inputSchema.parse(args);
+  } = deploySiteInputSchema.parse(args);
 
   let ssg:
     | "jekyll"
@@ -636,3 +644,15 @@ export async function deployPages(
     return formatMCPResponse(errorResponse);
   }
 }
+
+export const deploySiteRegistration: ToolRegistration<DeploySiteInput> = {
+  name: "deploy_site",
+  description:
+    "Set up deployment workflow for GitHub Pages or Vercel with deployment tracking and preference learning. Use the 'target' parameter to choose one deployment platform per project (github-pages or vercel). If you switch targets, the tool will warn you to remove the old workflow file.",
+  inputSchema: deploySiteInputSchema,
+  handler: async (args, extra) => {
+    const result = await deployPages(args, extra);
+    return wrapToolResult(result, "deploy_site");
+  },
+  pathArgs: ["repository", "projectPath"],
+};

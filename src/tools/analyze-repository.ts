@@ -1,7 +1,12 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { z } from "zod";
-import { MCPToolResponse, formatMCPResponse } from "../types/api.js";
+import {
+  MCPToolResponse,
+  formatMCPResponse,
+  wrapToolResult,
+} from "../types/api.js";
+import { rememberAnalysis, getSimilarProjects } from "../memory/index.js";
 import {
   createOrUpdateProject,
   getProjectContext,
@@ -10,6 +15,7 @@ import {
   extractRepositoryContent,
   ExtractedContent,
 } from "../utils/content-extractor.js";
+import type { ToolRegistration } from "./registry.js";
 
 // Analysis result schema based on ADR-002
 export interface RepositoryAnalysis {
@@ -44,10 +50,14 @@ export interface RepositoryAnalysis {
   };
 }
 
-const inputSchema = z.object({
-  path: z.string(),
+export const analyzeRepositoryInputSchema = z.object({
+  path: z.string().describe("Path to the repository to analyze"),
   depth: z.enum(["quick", "standard", "deep"]).optional().default("standard"),
 });
+
+export type AnalyzeRepositoryInput = z.infer<
+  typeof analyzeRepositoryInputSchema
+>;
 
 /**
  * Analyzes a repository to understand its structure, dependencies, and documentation needs.
@@ -92,7 +102,7 @@ export async function analyzeRepository(
   context?: any,
 ): Promise<{ content: any[]; isError?: boolean }> {
   const startTime = Date.now();
-  const { path: repoPath, depth } = inputSchema.parse(args);
+  const { path: repoPath, depth } = analyzeRepositoryInputSchema.parse(args);
 
   try {
     // Report initial progress
@@ -952,3 +962,32 @@ async function generateRecommendations(
     return result;
   }
 }
+
+export const analyzeRepositoryRegistration: ToolRegistration<AnalyzeRepositoryInput> =
+  {
+    name: "analyze_repository",
+    description:
+      "Analyze repository structure, dependencies, and documentation needs",
+    inputSchema: analyzeRepositoryInputSchema,
+    handler: async (args, extra) => {
+      const result = await analyzeRepository(args, extra);
+
+      // Remember in persistent memory
+      if (args.path && typeof args.path === "string") {
+        const memoryId = await rememberAnalysis(args.path, result);
+        (result as any).memoryId = memoryId;
+
+        // Get insights from similar projects
+        const similarProjects = await getSimilarProjects(result, 3);
+        if (similarProjects.length > 0) {
+          (result as any).insights = {
+            similarProjects,
+            message: `Found ${similarProjects.length} similar projects in memory`,
+          };
+        }
+      }
+
+      return wrapToolResult(result, "analyze_repository");
+    },
+    pathArgs: ["path"],
+  };

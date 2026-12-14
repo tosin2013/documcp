@@ -13,12 +13,14 @@ type ToolResponse = {
 };
 import { fileURLToPath } from "url";
 import { dirname } from "path";
+import { wrapToolResult } from "../types/api.js";
+import type { ToolRegistration } from "./registry.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 const inputSchema = z.object({
-  repositoryPath: z.string().describe("Path to the documentation repository"),
+  repositoryPath: z.string().describe("Path to documentation repository"),
   ssg: z.enum(["jekyll", "hugo", "docusaurus", "mkdocs", "eleventy"]),
   projectName: z.string().describe("Project name for tests"),
   mainBranch: z.string().optional().default("main"),
@@ -26,6 +28,11 @@ const inputSchema = z.object({
   includeDockerfile: z.boolean().optional().default(true),
   includeGitHubActions: z.boolean().optional().default(true),
 });
+
+export const setupPlaywrightTestsInputSchema = inputSchema;
+export type SetupPlaywrightTestsInput = z.infer<
+  typeof setupPlaywrightTestsInputSchema
+>;
 
 interface SSGConfig {
   buildCommand: string;
@@ -304,3 +311,16 @@ export async function setupPlaywrightTests(
     };
   }
 }
+
+export const setupPlaywrightTestsRegistration: ToolRegistration<SetupPlaywrightTestsInput> =
+  {
+    name: "setup_playwright_tests",
+    description:
+      "Generate Playwright E2E test setup for documentation site (containers + CI/CD)",
+    inputSchema: setupPlaywrightTestsInputSchema,
+    handler: async (args) => {
+      const result = await setupPlaywrightTests(args);
+      return wrapToolResult(result, "setup_playwright_tests");
+    },
+    pathArgs: ["repositoryPath"],
+  };

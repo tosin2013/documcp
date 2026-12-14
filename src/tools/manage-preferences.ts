@@ -6,37 +6,57 @@
  */
 
 import { z } from "zod";
-import { MCPToolResponse, formatMCPResponse } from "../types/api.js";
+import {
+  MCPToolResponse,
+  formatMCPResponse,
+  wrapToolResult,
+} from "../types/api.js";
 import { getUserPreferenceManager } from "../memory/user-preferences.js";
+import type { ToolRegistration } from "./registry.js";
 
 const inputSchema = z.object({
-  action: z.enum([
-    "get",
-    "update",
-    "reset",
-    "export",
-    "import",
-    "recommendations",
-  ]),
-  userId: z.string().optional().default("default"),
+  action: z
+    .enum(["get", "update", "reset", "export", "import", "recommendations"])
+    .describe("Action to perform on preferences"),
+  userId: z
+    .string()
+    .optional()
+    .default("default")
+    .describe("User ID for multi-user setups"),
   preferences: z
     .object({
-      preferredSSGs: z.array(z.string()).optional(),
+      preferredSSGs: z
+        .array(z.string())
+        .optional()
+        .describe("List of preferred static site generators"),
       documentationStyle: z
         .enum(["minimal", "comprehensive", "tutorial-heavy"])
-        .optional(),
+        .optional()
+        .describe("Preferred documentation style"),
       expertiseLevel: z
         .enum(["beginner", "intermediate", "advanced"])
-        .optional(),
-      preferredTechnologies: z.array(z.string()).optional(),
+        .optional()
+        .describe("User's technical expertise level"),
+      preferredTechnologies: z
+        .array(z.string())
+        .optional()
+        .describe("Preferred technologies and frameworks"),
       preferredDiataxisCategories: z
         .array(z.enum(["tutorials", "how-to", "reference", "explanation"]))
-        .optional(),
-      autoApplyPreferences: z.boolean().optional(),
+        .optional()
+        .describe("Preferred Diataxis documentation categories"),
+      autoApplyPreferences: z
+        .boolean()
+        .optional()
+        .describe("Automatically apply preferences to recommendations"),
     })
-    .optional(),
-  json: z.string().optional(), // For import action
+    .optional()
+    .describe("Preference updates (for update action)"),
+  json: z.string().optional().describe("JSON string for import action"),
 });
+
+export const managePreferencesInputSchema = inputSchema;
+export type ManagePreferencesInput = z.infer<typeof managePreferencesInputSchema>;
 
 export async function managePreferences(
   args: unknown,
@@ -157,3 +177,16 @@ export async function managePreferences(
     return formatMCPResponse(errorResponse);
   }
 }
+
+export const managePreferencesRegistration: ToolRegistration<ManagePreferencesInput> =
+  {
+    name: "manage_preferences",
+    description:
+      "Manage user preferences for documentation generation and SSG recommendations",
+    inputSchema: managePreferencesInputSchema,
+    handler: async (args) => {
+      const result = await managePreferences(args);
+      return wrapToolResult(result, "manage_preferences");
+    },
+    pathArgs: [],
+  };

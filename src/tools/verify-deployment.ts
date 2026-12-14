@@ -1,12 +1,20 @@
 import { z } from "zod";
 import { promises as fs } from "fs";
 import path from "path";
-import { MCPToolResponse, formatMCPResponse } from "../types/api.js";
+import {
+  MCPToolResponse,
+  formatMCPResponse,
+  wrapToolResult,
+} from "../types/api.js";
+import type { ToolRegistration } from "./registry.js";
 
 const inputSchema = z.object({
-  repository: z.string(),
-  url: z.string().optional(),
+  repository: z.string().describe("Repository path or URL"),
+  url: z.string().optional().describe("Expected deployment URL"),
 });
+
+export const verifyDeploymentInputSchema = inputSchema;
+export type VerifyDeploymentInput = z.infer<typeof verifyDeploymentInputSchema>;
 
 interface DeploymentCheck {
   check: string;
@@ -251,3 +259,15 @@ export async function verifyDeployment(
 }
 
 // Removed unused getStatusEmoji function - status indicators now handled in formatMCPResponse
+
+export const verifyDeploymentRegistration: ToolRegistration<VerifyDeploymentInput> =
+  {
+    name: "verify_deployment",
+    description: "Verify and troubleshoot GitHub Pages deployment",
+    inputSchema: verifyDeploymentInputSchema,
+    handler: async (args) => {
+      const result = await verifyDeployment(args);
+      return wrapToolResult(result, "verify_deployment");
+    },
+    pathArgs: ["repository"],
+  };

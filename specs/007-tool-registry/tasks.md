@@ -18,28 +18,28 @@ Each phase is one slice, built by one Chalkeus forge run and merged before the n
 **Goal**: the registry and the server/entry split exist, and group A (research R5) runs through
 them; every other tool still works through the old `switch`.
 
-- [ ] T001 [US1] Add `src/tools/registry.ts`: the `ToolRegistration` type (`name`,
+- [X] T001 [US1] Add `src/tools/registry.ts`: the `ToolRegistration` type (`name`,
   `description`, `inputSchema`, `handler(args, extra)`, `pathArgs`), a `defineTool()` helper and
   the exported list of registrations.
-- [ ] T002 [US1] Add `src/server.ts` with `createServer({ allowedRoots })` and
+- [X] T002 [US1] Add `src/server.ts` with `createServer({ allowedRoots })` and
   `startServer(options)`: move the `Server` creation and the list/call/prompt/resource/roots
   handlers out of `src/index.ts`, with no module-level side effects; `src/index.ts` reads
   `--root` and calls `startServer`. Code that imports `TOOLS` from `src/index.ts` keeps
   working: `src/tools/generate-llm-context.ts` loads it with a dynamic import of
   `../index.js` (point it at `../server.js`, and re-export `TOOLS` from `src/index.ts`).
-- [ ] T003 [US1] In `tools/call`, for a registered tool: run the allowed-roots check from its
+- [X] T003 [US1] In `tools/call`, for a registered tool: run the allowed-roots check from its
   `pathArgs`, parse the arguments once with its schema (a parse error returns today's
   `TOOL_EXECUTION_ERROR`), then call its handler; an unregistered name falls through to the old
   `switch`. `tools/list` lists registrations first, then the remaining `TOOLS` entries, rendered
   as today.
-- [ ] T004 [US1] Register group A: analyze_repository, recommend_ssg, generate_config,
+- [X] T004 [US1] Register group A: analyze_repository, recommend_ssg, generate_config,
   setup_structure, setup_playwright_tests, deploy_site, verify_deployment,
   detect_documentation_gaps, test_local_deployment, readme_best_practices,
   check_documentation_links, validate_readme_checklist, analyze_readme, manage_preferences. Each
   tool file exports its schema (with the published field descriptions) and its registration (the
   `switch` case's body, unchanged, as the handler; `pathArgs` equal to its `TOOL_PATH_ARGS`
   entry); remove its `TOOLS` entry, its `case` and its per-tool `isPathAllowed` check.
-- [ ] T005 [US1] Tests (run the server in a child process with `node --import tsx`, research
+- [X] T005 [US1] Tests (run the server in a child process with `node --import tsx`, research
   R8): importing `src/server.ts` starts nothing; an invalid call returns `TOOL_EXECUTION_ERROR`
   (research R7); `tools/list` from
   `createServer` equals 004's snapshot (`specs/004-zod-4-migration/contracts/tool-schemas.json`)
@@ -49,7 +49,7 @@ them; every other tool still works through the old `switch`.
   give it a timeout of at least 240 s (`spawnSync`'s `timeout`, and the `beforeAll` timeout
   above it): the grader runs the whole suite on 2 CPUs, where importing the server takes far
   longer than on a laptop, and a killed child reports `status` `null`, not a failed assertion.
-- [ ] T006 [US1] Verify (plan "Verification"): typecheck, build, full suite with coverage,
+- [X] T006 [US1] Verify (plan "Verification"): typecheck, build, full suite with coverage,
   `list-tools.mjs` output equals 004's snapshot by name.
 
 **Checkpoint**: group A runs through the registry; `node dist/index.js` behaves as before.

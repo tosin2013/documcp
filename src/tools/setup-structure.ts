@@ -1,13 +1,21 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { z } from "zod";
-import { MCPToolResponse, formatMCPResponse } from "../types/api.js";
+import {
+  MCPToolResponse,
+  formatMCPResponse,
+  wrapToolResult,
+} from "../types/api.js";
+import type { ToolRegistration } from "./registry.js";
 
 const inputSchema = z.object({
-  path: z.string(),
+  path: z.string().describe("Root path for documentation"),
   ssg: z.enum(["jekyll", "hugo", "docusaurus", "mkdocs", "eleventy"]),
   includeExamples: z.boolean().optional().default(true),
 });
+
+export const setupStructureInputSchema = inputSchema;
+export type SetupStructureInput = z.infer<typeof setupStructureInputSchema>;
 
 // Diataxis structure based on ADR-004
 const DIATAXIS_STRUCTURE = {
@@ -515,3 +523,15 @@ function generateDiataxisExplanation(category: string): string {
 
   return explanations[category] || "";
 }
+
+export const setupStructureRegistration: ToolRegistration<SetupStructureInput> =
+  {
+    name: "setup_structure",
+    description: "Create Diataxis-compliant documentation structure",
+    inputSchema: setupStructureInputSchema,
+    handler: async (args) => {
+      const result = await setupStructure(args);
+      return wrapToolResult(result, "setup_structure");
+    },
+    pathArgs: ["path"],
+  };

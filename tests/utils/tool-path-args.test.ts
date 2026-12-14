@@ -95,19 +95,52 @@ describe("findDeniedPathArg", () => {
 });
 
 describe("TOOL_PATH_ARGS", () => {
-  // The published schemas live in src/index.ts. Each listed tool and argument must
-  // exist there, so a renamed field can't silently drop out of the check again.
-  const source = readFileSync(path.resolve("src/index.ts"), "utf8");
+  // Group A tools' schemas moved into registrations next to their tool code
+  // (each tool file exports its schema and `pathArgs`); the remaining tools
+  // still declare their schemas in `src/server.ts`'s `TOOLS` array.
+  const groupARegistrations: Record<string, string> = {
+    analyze_readme: "src/tools/analyze-readme.ts",
+    analyze_repository: "src/tools/analyze-repository.ts",
+    check_documentation_links: "src/tools/check-documentation-links.ts",
+    deploy_site: "src/tools/deploy-pages.ts",
+    detect_documentation_gaps: "src/tools/detect-gaps.ts",
+    generate_config: "src/tools/generate-config.ts",
+    readme_best_practices: "src/tools/readme-best-practices.ts",
+    setup_playwright_tests: "src/tools/setup-playwright-tests.ts",
+    setup_structure: "src/tools/setup-structure.ts",
+    test_local_deployment: "src/tools/test-local-deployment.ts",
+    validate_readme_checklist: "src/tools/validate-readme-checklist.ts",
+    verify_deployment: "src/tools/verify-deployment.ts",
+  };
+  const serverSource = readFileSync(path.resolve("src/server.ts"), "utf8");
 
   it.each(Object.entries(TOOL_PATH_ARGS))(
     "%s and its path arguments exist in the tool list",
     (tool, args) => {
-      const start = source.indexOf(`name: "${tool}"`);
-      expect(start).toBeGreaterThan(-1);
-      const next = source.indexOf('name: "', start + 1);
-      const block = source.slice(start, next === -1 ? undefined : next);
-      for (const arg of args) {
-        expect(block).toMatch(new RegExp(`\\b${arg}: z\\b`));
+      const registrationFile = groupARegistrations[tool];
+      if (registrationFile) {
+        // The registration lives next to its tool; its schema declares each
+        // checked field and its `pathArgs` lists it.
+        const source = readFileSync(path.resolve(registrationFile), "utf8");
+        const start = source.indexOf(`name: "${tool}"`);
+        expect(start).toBeGreaterThan(-1);
+        for (const arg of args) {
+          expect(source).toMatch(new RegExp(`\\b${arg}: z\\b`));
+        }
+        const pathArgsStart = source.indexOf("pathArgs", start);
+        expect(pathArgsStart).toBeGreaterThan(-1);
+        const pathArgsBlock = source.slice(pathArgsStart);
+        for (const arg of args) {
+          expect(pathArgsBlock).toMatch(new RegExp(`"${arg}"`));
+        }
+      } else {
+        const start = serverSource.indexOf(`name: "${tool}"`);
+        expect(start).toBeGreaterThan(-1);
+        const next = serverSource.indexOf('name: "', start + 1);
+        const block = serverSource.slice(start, next === -1 ? undefined : next);
+        for (const arg of args) {
+          expect(block).toMatch(new RegExp(`\\b${arg}: z\\b`));
+        }
       }
     },
   );

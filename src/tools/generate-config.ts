@@ -1,14 +1,21 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { z } from "zod";
-import { MCPToolResponse, formatMCPResponse } from "../types/api.js";
+import {
+  MCPToolResponse,
+  formatMCPResponse,
+  wrapToolResult,
+} from "../types/api.js";
+import type { ToolRegistration } from "./registry.js";
 
-const inputSchema = z.object({
+export const generateConfigInputSchema = z.object({
   ssg: z.enum(["jekyll", "hugo", "docusaurus", "mkdocs", "eleventy"]),
   projectName: z.string(),
   projectDescription: z.string().optional(),
-  outputPath: z.string(),
+  outputPath: z.string().describe("Where to generate config files"),
 });
+
+export type GenerateConfigInput = z.infer<typeof generateConfigInputSchema>;
 
 /**
  * Generates configuration files for a specified static site generator.
@@ -56,7 +63,7 @@ export async function generateConfig(
 ): Promise<{ content: any[] }> {
   const startTime = Date.now();
   const { ssg, projectName, projectDescription, outputPath } =
-    inputSchema.parse(args);
+    generateConfigInputSchema.parse(args);
 
   try {
     // Ensure output directory exists
@@ -684,3 +691,16 @@ async function generateEleventyConfig(
     },
   ];
 }
+
+export const generateConfigRegistration: ToolRegistration<GenerateConfigInput> =
+  {
+    name: "generate_config",
+    description:
+      "Generate configuration files for the selected static site generator",
+    inputSchema: generateConfigInputSchema,
+    handler: async (args) => {
+      const result = await generateConfig(args);
+      return wrapToolResult(result, "generate_config");
+    },
+    pathArgs: ["outputPath"],
+  };
