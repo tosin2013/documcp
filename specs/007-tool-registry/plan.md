@@ -50,7 +50,9 @@ JSON Schema. Jest 29 with ts-jest; about 1,800 tests.
 
 - Tests that need the whole server run it in a child process (`node --import tsx`), and the
   server's import graph avoids `import.meta` (research R8): jest here is CommonJS, can't load
-  ESM-only packages, and counts coverage only for files tests load.
+  ESM-only packages, and counts coverage only for files tests load. Start that child once per
+  test file and allow it at least 240 s: under the full suite on 2 CPUs a shorter timeout kills
+  it, and the test sees exit status `null`.
 
 ## Verification
 
