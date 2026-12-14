@@ -45,6 +45,10 @@ them; every other tool still works through the old `switch`.
   `createServer` equals 004's snapshot (`specs/004-zod-4-migration/contracts/tool-schemas.json`)
   by name; update
   `tests/utils/tool-path-args.test.ts` to find group A schemas in the registrations.
+  Start the child process **once** per test file (in `beforeAll`, reused by every test) and
+  give it a timeout of at least 240 s (`spawnSync`'s `timeout`, and the `beforeAll` timeout
+  above it): the grader runs the whole suite on 2 CPUs, where importing the server takes far
+  longer than on a laptop, and a killed child reports `status` `null`, not a failed assertion.
 - [ ] T006 [US1] Verify (plan "Verification"): typecheck, build, full suite with coverage,
   `list-tools.mjs` output equals 004's snapshot by name.
 
