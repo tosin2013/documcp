@@ -17,7 +17,8 @@ import {
   type DocFreshnessMetadata,
   scanDocumentationFreshness,
 } from "../utils/freshness-tracker.js";
-import { type MCPToolResponse } from "../types/api.js";
+import { type MCPToolResponse, wrapToolResult } from "../types/api.js";
+import type { ToolRegistration } from "./registry.js";
 import {
   storeFreshnessEvent,
   updateFreshnessEvent,
@@ -356,3 +357,17 @@ export async function validateDocumentationFreshness(
     };
   }
 }
+
+export const validateDocumentationFreshnessRegistration: ToolRegistration<
+  z.infer<typeof ValidateDocumentationFreshnessSchema>
+> = {
+  name: "validate_documentation_freshness",
+  description:
+    "Validate documentation freshness, initialize metadata for files without it, and update timestamps based on code changes",
+  inputSchema: ValidateDocumentationFreshnessSchema,
+  handler: async (args) => {
+    const result = await validateDocumentationFreshness(args);
+    return wrapToolResult(result, "validate_documentation_freshness");
+  },
+  pathArgs: ["docsPath", "projectPath"],
+};

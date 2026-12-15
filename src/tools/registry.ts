@@ -44,6 +44,25 @@ import { checkDocumentationLinksRegistration } from "./check-documentation-links
 import { validateReadmeChecklistRegistration } from "./validate-readme-checklist.js";
 import { analyzeReadmeRegistration } from "./analyze-readme.js";
 import { managePreferencesRegistration } from "./manage-preferences.js";
+import { populateDiataxisContentRegistration } from "./populate-content.js";
+import { updateExistingDocumentationRegistration } from "./update-existing-documentation.js";
+import {
+  validateDiataxisContentRegistration,
+  validateContentRegistration,
+} from "./validate-content.js";
+import { evaluateReadmeHealthRegistration } from "./evaluate-readme-health.js";
+import { generateReadmeTemplateRegistration } from "./generate-readme-template.js";
+import { optimizeReadmeRegistration } from "./optimize-readme.js";
+import { analyzeDeploymentsRegistration } from "./analyze-deployments.js";
+import { syncCodeToDocsRegistration } from "./sync-code-to-docs.js";
+import { changeWatcherRegistration } from "./change-watcher.js";
+import { recordDriftOutcomeRegistration } from "./record-drift-outcome.js";
+import { generateContextualContentRegistration } from "./generate-contextual-content.js";
+import { trackDocumentationFreshnessRegistration } from "./track-documentation-freshness.js";
+import { validateDocumentationFreshnessRegistration } from "./validate-documentation-freshness.js";
+import { manageSitemapRegistration } from "./manage-sitemap.js";
+import { generateLLMContextRegistration } from "./generate-llm-context.js";
+import { cleanupAgentArtifactsRegistration } from "./cleanup-agent-artifacts.js";
 
 /** Every registered tool, in today's `tools/list` order. */
 export const registrations: ToolRegistration<any>[] = [
@@ -61,4 +80,21 @@ export const registrations: ToolRegistration<any>[] = [
   validateReadmeChecklistRegistration,
   analyzeReadmeRegistration,
   managePreferencesRegistration,
+  populateDiataxisContentRegistration,
+  updateExistingDocumentationRegistration,
+  validateDiataxisContentRegistration,
+  validateContentRegistration,
+  evaluateReadmeHealthRegistration,
+  generateReadmeTemplateRegistration,
+  optimizeReadmeRegistration,
+  analyzeDeploymentsRegistration,
+  syncCodeToDocsRegistration,
+  changeWatcherRegistration,
+  recordDriftOutcomeRegistration,
+  generateContextualContentRegistration,
+  trackDocumentationFreshnessRegistration,
+  validateDocumentationFreshnessRegistration,
+  manageSitemapRegistration,
+  generateLLMContextRegistration,
+  cleanupAgentArtifactsRegistration,
 ];

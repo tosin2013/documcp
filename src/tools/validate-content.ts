@@ -1,9 +1,10 @@
-import { Tool } from "@modelcontextprotocol/sdk/types.js";
 import * as fs from "fs/promises";
 import * as path from "path";
 import { exec } from "child_process";
 import { promisify } from "util";
+import { z } from "zod";
 import { handleMemoryRecall } from "../memory/index.js";
+import type { ToolRegistration } from "./registry.js";
 // ESM-compatible dirname replacement - fallback for test environments
 function getDirname(): string {
   // Use process.cwd() as fallback for all environments to avoid import.meta issues
@@ -1565,45 +1566,6 @@ class ContentAccuracyValidator {
   }
 }
 
-export const validateDiataxisContent: Tool = {
-  name: "validate_diataxis_content",
-  description:
-    "Validate the accuracy, completeness, and compliance of generated Diataxis documentation",
-  inputSchema: {
-    type: "object",
-    properties: {
-      contentPath: {
-        type: "string",
-        description: "Path to the documentation directory to validate",
-      },
-      analysisId: {
-        type: "string",
-        description:
-          "Optional repository analysis ID for context-aware validation",
-      },
-      validationType: {
-        type: "string",
-        enum: ["accuracy", "completeness", "compliance", "all"],
-        default: "all",
-        description: "Type of validation to perform",
-      },
-      includeCodeValidation: {
-        type: "boolean",
-        default: true,
-        description: "Whether to validate code examples for correctness",
-      },
-      confidence: {
-        type: "string",
-        enum: ["strict", "moderate", "permissive"],
-        default: "moderate",
-        description:
-          "Validation confidence level - stricter levels catch more issues",
-      },
-    },
-    required: ["contentPath"],
-  },
-};
-
 /**
  * Validates Diataxis-compliant documentation content for accuracy, completeness, and compliance.
  *
@@ -1896,3 +1858,153 @@ function extractCodeBlocks(
 
   return blocks;
 }
+
+export const ValidateDiataxisContentInputSchema = z.object({
+  contentPath: z
+    .string()
+    .describe("Path to the documentation directory to validate"),
+  analysisId: z
+    .string()
+    .optional()
+    .describe(
+      "Optional repository analysis ID for context-aware validation",
+    ),
+  validationType: z
+    .enum(["accuracy", "completeness", "compliance", "all"])
+    .optional()
+    .default("all")
+    .describe(
+      "Type of validation: accuracy, completeness, compliance, or all",
+    ),
+  includeCodeValidation: z
+    .boolean()
+    .optional()
+    .default(true)
+    .describe("Whether to validate code examples"),
+  confidence: z
+    .enum(["strict", "moderate", "permissive"])
+    .optional()
+    .default("moderate")
+    .describe("Validation confidence level: strict, moderate, or permissive"),
+});
+
+export const validateDiataxisContentRegistration: ToolRegistration<
+  z.infer<typeof ValidateDiataxisContentInputSchema>
+> = {
+  name: "validate_diataxis_content",
+  description:
+    "Validate the accuracy, completeness, and compliance of generated Diataxis documentation",
+  inputSchema: ValidateDiataxisContentInputSchema,
+  handler: async (args, extra) => {
+    const result = await handleValidateDiataxisContent(args, extra);
+
+    const validationSummary = {
+      status: result.success ? "PASSED" : "ISSUES FOUND",
+      confidence: `${result.confidence.overall}%`,
+      issuesFound: result.issues.length,
+      breakdown: {
+        errors: result.issues.filter((i) => i.type === "error").length,
+        warnings: result.issues.filter((i) => i.type === "warning").length,
+        info: result.issues.filter((i) => i.type === "info").length,
+      },
+      topIssues: result.issues.slice(0, 5).map((issue) => ({
+        type: issue.type.toUpperCase(),
+        category: issue.category,
+        file: issue.location.file,
+        description: issue.description,
+      })),
+      recommendations: result.recommendations,
+      nextSteps: result.nextSteps,
+      confidenceBreakdown: result.confidence.breakdown,
+    };
+
+    return {
+      content: [
+        {
+          type: "text",
+          text: `Content validation ${
+            result.success ? "passed" : "found issues"
+          }. Overall confidence: ${result.confidence.overall}%.`,
+        },
+        {
+          type: "text",
+          text: `Issues found: ${result.issues.length} (${
+            result.issues.filter((i) => i.type === "error").length
+          } errors, ${
+            result.issues.filter((i) => i.type === "warning").length
+          } warnings)`,
+        },
+        {
+          type: "text",
+          text: JSON.stringify(validationSummary, null, 2),
+        },
+      ],
+    };
+  },
+  pathArgs: ["contentPath"],
+};
+
+export const ValidateContentInputSchema = z.object({
+  contentPath: z
+    .string()
+    .describe("Path to the content directory to validate"),
+  validationType: z
+    .string()
+    .optional()
+    .default("all")
+    .describe("Type of validation: links, code, references, or all"),
+  includeCodeValidation: z
+    .boolean()
+    .optional()
+    .default(true)
+    .describe("Whether to validate code blocks"),
+  followExternalLinks: z
+    .boolean()
+    .optional()
+    .default(false)
+    .describe("Whether to validate external URLs (slower)"),
+});
+
+export const validateContentRegistration: ToolRegistration<
+  z.infer<typeof ValidateContentInputSchema>
+> = {
+  name: "validate_content",
+  description:
+    "Validate general content quality: broken links, code syntax, references, and basic accuracy",
+  inputSchema: ValidateContentInputSchema,
+  handler: async (args) => {
+    const result = await validateGeneralContent(args);
+
+    const contentSummary = {
+      status: result.success ? "PASSED" : "ISSUES FOUND",
+      summary: result.summary,
+      linksChecked: result.linksChecked || 0,
+      codeBlocksValidated: result.codeBlocksValidated || 0,
+      brokenLinks: result.brokenLinks || [],
+      codeErrors: (result.codeErrors || []).slice(0, 10),
+      recommendations: result.recommendations || [],
+    };
+
+    return {
+      content: [
+        {
+          type: "text",
+          text: `Content validation completed. Status: ${
+            result.success ? "PASSED" : "ISSUES FOUND"
+          }`,
+        },
+        {
+          type: "text",
+          text: `Results: ${result.linksChecked || 0} links checked, ${
+            result.codeBlocksValidated || 0
+          } code blocks validated`,
+        },
+        {
+          type: "text",
+          text: JSON.stringify(contentSummary, null, 2),
+        },
+      ],
+    };
+  },
+  pathArgs: ["contentPath"],
+};

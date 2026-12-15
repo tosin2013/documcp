@@ -1,11 +1,15 @@
 import { z } from "zod";
 import { promises as fs } from "fs";
 import path from "path";
-import { MCPToolResponse } from "../types/api.js";
+import { MCPToolResponse, formatMCPResponse } from "../types/api.js";
+import type { ToolRegistration } from "./registry.js";
 
 // Input validation schema
-const OptimizeReadmeInputSchema = z.object({
-  readme_path: z.string().min(1, "README path is required"),
+export const OptimizeReadmeInputSchema = z.object({
+  readme_path: z
+    .string()
+    .min(1, "README path is required")
+    .describe("Path to the README file to optimize"),
   strategy: z
     .enum([
       "community_focused",
@@ -14,12 +18,36 @@ const OptimizeReadmeInputSchema = z.object({
       "general",
     ])
     .optional()
-    .default("community_focused"),
-  max_length: z.number().min(50).max(1000).optional().default(300),
-  include_tldr: z.boolean().optional().default(true),
-  preserve_existing: z.boolean().optional().default(false),
-  output_path: z.string().optional(),
-  create_docs_directory: z.boolean().optional().default(true),
+    .default("community_focused")
+    .describe("Optimization strategy"),
+  max_length: z
+    .number()
+    .min(50)
+    .max(1000)
+    .optional()
+    .default(300)
+    .describe("Target maximum length in lines"),
+  include_tldr: z
+    .boolean()
+    .optional()
+    .default(true)
+    .describe("Generate and include TL;DR section"),
+  preserve_existing: z
+    .boolean()
+    .optional()
+    .default(false)
+    .describe("Preserve existing content structure where possible"),
+  output_path: z
+    .string()
+    .optional()
+    .describe(
+      "Path to write optimized README (if not specified, returns content only)",
+    ),
+  create_docs_directory: z
+    .boolean()
+    .optional()
+    .default(true)
+    .describe("Create docs/ directory for extracted content"),
 });
 
 export type OptimizeReadmeInput = z.infer<typeof OptimizeReadmeInputSchema>;
@@ -550,3 +578,17 @@ function generateOptimizationNextSteps(
 
   return steps;
 }
+
+export const optimizeReadmeRegistration: ToolRegistration<
+  z.infer<typeof OptimizeReadmeInputSchema>
+> = {
+  name: "optimize_readme",
+  description:
+    "Optimize README content by restructuring, condensing, and extracting detailed sections to separate documentation",
+  inputSchema: OptimizeReadmeInputSchema,
+  handler: async (args) => {
+    const result = await optimizeReadme(args);
+    return formatMCPResponse(result);
+  },
+  pathArgs: ["readme_path", "output_path"],
+};

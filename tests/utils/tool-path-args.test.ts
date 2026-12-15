@@ -95,20 +95,36 @@ describe("findDeniedPathArg", () => {
 });
 
 describe("TOOL_PATH_ARGS", () => {
-  // Group A tools' schemas moved into registrations next to their tool code
+  // Tools whose schemas moved into registrations next to their tool code
   // (each tool file exports its schema and `pathArgs`); the remaining tools
   // still declare their schemas in `src/server.ts`'s `TOOLS` array.
-  const groupARegistrations: Record<string, string> = {
+  const registrationFiles: Record<string, string> = {
     analyze_readme: "src/tools/analyze-readme.ts",
     analyze_repository: "src/tools/analyze-repository.ts",
     check_documentation_links: "src/tools/check-documentation-links.ts",
+    cleanup_agent_artifacts: "src/tools/cleanup-agent-artifacts.ts",
     deploy_site: "src/tools/deploy-pages.ts",
     detect_documentation_gaps: "src/tools/detect-gaps.ts",
+    evaluate_readme_health: "src/tools/evaluate-readme-health.ts",
     generate_config: "src/tools/generate-config.ts",
+    generate_contextual_content: "src/tools/generate-contextual-content.ts",
+    generate_readme_template: "src/tools/generate-readme-template.ts",
+    manage_sitemap: "src/tools/manage-sitemap.ts",
+    optimize_readme: "src/tools/optimize-readme.ts",
+    populate_diataxis_content: "src/tools/populate-content.ts",
     readme_best_practices: "src/tools/readme-best-practices.ts",
     setup_playwright_tests: "src/tools/setup-playwright-tests.ts",
     setup_structure: "src/tools/setup-structure.ts",
+    sync_code_to_docs: "src/tools/sync-code-to-docs.ts",
     test_local_deployment: "src/tools/test-local-deployment.ts",
+    track_documentation_freshness:
+      "src/tools/track-documentation-freshness.ts",
+    update_existing_documentation:
+      "src/tools/update-existing-documentation.ts",
+    validate_content: "src/tools/validate-content.ts",
+    validate_diataxis_content: "src/tools/validate-content.ts",
+    validate_documentation_freshness:
+      "src/tools/validate-documentation-freshness.ts",
     validate_readme_checklist: "src/tools/validate-readme-checklist.ts",
     verify_deployment: "src/tools/verify-deployment.ts",
   };
@@ -117,7 +133,7 @@ describe("TOOL_PATH_ARGS", () => {
   it.each(Object.entries(TOOL_PATH_ARGS))(
     "%s and its path arguments exist in the tool list",
     (tool, args) => {
-      const registrationFile = groupARegistrations[tool];
+      const registrationFile = registrationFiles[tool];
       if (registrationFile) {
         // The registration lives next to its tool; its schema declares each
         // checked field and its `pathArgs` lists it.

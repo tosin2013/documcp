@@ -18,7 +18,12 @@
  */
 
 import { z } from "zod";
-import { formatMCPResponse, MCPContentWrapper } from "../types/api.js";
+import {
+  formatMCPResponse,
+  MCPContentWrapper,
+  wrapToolResult,
+} from "../types/api.js";
+import type { ToolRegistration } from "./registry.js";
 import {
   recordDriftOutcome,
   getDriftFeedbackSummary,
@@ -159,3 +164,17 @@ export async function handleRecordDriftOutcome(
     );
   }
 }
+
+export const recordDriftOutcomeRegistration: ToolRegistration<
+  z.infer<typeof recordDriftOutcomeSchema>
+> = {
+  name: "record_drift_outcome",
+  description:
+    "Record the host's judgment ('actionable' | 'noise' | 'deferred') for a previously-detected drift. Outcomes feed back into priority-scoring weights via the knowledge graph (ADR-012 Phase 4, Issue #114).",
+  inputSchema: recordDriftOutcomeSchema,
+  handler: async (args) => {
+    const result = await handleRecordDriftOutcome(args);
+    return wrapToolResult(result, "record_drift_outcome");
+  },
+  pathArgs: [],
+};

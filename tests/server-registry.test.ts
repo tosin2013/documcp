@@ -13,6 +13,7 @@ interface ProbeTool {
 interface ProbeReport {
   tools: ProbeTool[];
   invalid: { code?: string; message?: string };
+  invalidUnvalidated: Record<string, { code?: string; message?: string }>;
   unknown: { message?: string };
 }
 
@@ -57,12 +58,12 @@ describe("server module (registry)", () => {
     expect(importOnly.stderr).toBe("");
   });
 
-  it("lists tools equal to 004's snapshot, compared by name", () => {
+  it("lists tools equal to the contract, compared by name", () => {
     const snapshot = JSON.parse(
       readFileSync(
         path.join(
           repoRoot,
-          "specs/004-zod-4-migration/contracts/tool-schemas.json",
+          "specs/007-tool-registry/contracts/tool-schemas.json",
         ),
         "utf8",
       ),
@@ -92,6 +93,16 @@ describe("server module (registry)", () => {
   it("returns TOOL_EXECUTION_ERROR for an invalid group A call", () => {
     expect(report.invalid.code).toBe("TOOL_EXECUTION_ERROR");
     expect(report.invalid.message).toBeDefined();
+  });
+
+  it.each([
+    "populate_diataxis_content",
+    "update_existing_documentation",
+    "validate_diataxis_content",
+    "validate_content",
+  ])("validates %s before dispatch", (name) => {
+    expect(report.invalidUnvalidated[name].code).toBe("TOOL_EXECUTION_ERROR");
+    expect(report.invalidUnvalidated[name].message).toBeDefined();
   });
 
   it("returns the unknown-tool error for an unregistered name", () => {

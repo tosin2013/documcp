@@ -5,6 +5,8 @@ import * as os from "os";
 import {
   handleValidateDiataxisContent,
   validateGeneralContent,
+  validateContentRegistration,
+  validateDiataxisContentRegistration,
 } from "../../src/tools/validate-content.js";
 import { ValidationResult } from "../../src/tools/validate-content.js";
 
@@ -1444,5 +1446,53 @@ This is just text with no code blocks.
       expect(result.codeBlocksValidated).toBe(0);
       expect(result.success).toBe(true);
     });
+  });
+});
+
+describe("Validation tool registrations", () => {
+  let testTempDir: string;
+
+  beforeEach(async () => {
+    testTempDir = await fs.mkdtemp(
+      path.join(os.tmpdir(), "documcp-test-validation-registration-"),
+    );
+  });
+
+  afterEach(async () => {
+    try {
+      await fs.rm(testTempDir, { recursive: true });
+    } catch {
+      // Ignore cleanup errors
+    }
+  });
+
+  it("formats validate_content through its registration", async () => {
+    await fs.writeFile(
+      path.join(testTempDir, "page.md"),
+      "# Page\n\n[Bad Link](./missing.md)\n",
+    );
+
+    const result = (await validateContentRegistration.handler({
+      contentPath: testTempDir,
+      validationType: "all",
+      includeCodeValidation: true,
+      followExternalLinks: false,
+    })) as { content: Array<{ type: string; text: string }> };
+
+    expect(result.content.length).toBeGreaterThan(0);
+    expect(result.content[0].text).toContain("Content validation completed");
+    expect(result.content[0].text).toContain("ISSUES FOUND");
+  });
+
+  it("formats validate_diataxis_content through its registration", async () => {
+    const result = (await validateDiataxisContentRegistration.handler({
+      contentPath: testTempDir,
+      validationType: "all",
+      includeCodeValidation: true,
+      confidence: "moderate",
+    })) as { content: Array<{ type: string; text: string }> };
+
+    expect(result.content.length).toBeGreaterThan(0);
+    expect(result.content[0].text).toContain("Content validation");
   });
 });

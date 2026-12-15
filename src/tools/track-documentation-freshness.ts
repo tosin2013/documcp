@@ -12,7 +12,8 @@ import {
   type StalenessThreshold,
   type FreshnessScanReport,
 } from "../utils/freshness-tracker.js";
-import { type MCPToolResponse } from "../types/api.js";
+import { type MCPToolResponse, wrapToolResult } from "../types/api.js";
+import type { ToolRegistration } from "./registry.js";
 import {
   storeFreshnessEvent,
   getStalenessInsights,
@@ -368,3 +369,17 @@ export async function trackDocumentationFreshness(
     };
   }
 }
+
+export const trackDocumentationFreshnessRegistration: ToolRegistration<
+  z.infer<typeof TrackDocumentationFreshnessSchema>
+> = {
+  name: "track_documentation_freshness",
+  description:
+    "Scan documentation directory for staleness markers and identify files needing updates based on configurable time thresholds (minutes, hours, days)",
+  inputSchema: TrackDocumentationFreshnessSchema,
+  handler: async (args) => {
+    const result = await trackDocumentationFreshness(args);
+    return wrapToolResult(result, "track_documentation_freshness");
+  },
+  pathArgs: ["docsPath", "projectPath"],
+};

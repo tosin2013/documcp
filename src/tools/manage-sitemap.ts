@@ -16,7 +16,8 @@ import {
   type SitemapUrl,
   type SitemapStats,
 } from "../utils/sitemap-generator.js";
-import { formatMCPResponse } from "../types/api.js";
+import { formatMCPResponse, wrapToolResult } from "../types/api.js";
+import type { ToolRegistration } from "./registry.js";
 
 /**
  * Input schema for manage_sitemap tool
@@ -584,3 +585,17 @@ function formatListOutput(sitemapPath: string, urls: SitemapUrl[]): string {
 
   return lines.join("\n");
 }
+
+export const manageSitemapRegistration: ToolRegistration<
+  z.infer<typeof ManageSitemapInputSchema>
+> = {
+  name: "manage_sitemap",
+  description:
+    "Generate, validate, and manage sitemap.xml as the source of truth for documentation links. Sitemap.xml is used for SEO, search engine submission, and deployment tracking.",
+  inputSchema: ManageSitemapInputSchema,
+  handler: async (args) => {
+    const result = await manageSitemap(args);
+    return wrapToolResult(result, "manage_sitemap");
+  },
+  pathArgs: ["docsPath"],
+};

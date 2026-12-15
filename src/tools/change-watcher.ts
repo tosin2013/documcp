@@ -2,7 +2,12 @@ import { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { toolInputSchema } from "../utils/tool-input-schema.js";
 import { ChangeWatcher } from "../utils/change-watcher.js";
-import { formatMCPResponse, MCPContentWrapper } from "../types/api.js";
+import {
+  formatMCPResponse,
+  MCPContentWrapper,
+  wrapToolResult,
+} from "../types/api.js";
+import type { ToolRegistration } from "./registry.js";
 
 export const changeWatcherSchema = z.object({
   action: z
@@ -154,4 +159,18 @@ export const changeWatcherTool: Tool = {
   description:
     "Watch code changes and trigger documentation drift detection in near real-time.",
   inputSchema: toolInputSchema(changeWatcherSchema) as any,
+};
+
+export const changeWatcherRegistration: ToolRegistration<
+  z.infer<typeof changeWatcherSchema>
+> = {
+  name: "change_watcher",
+  description:
+    "Watch code changes and trigger documentation drift detection in near real-time.",
+  inputSchema: changeWatcherSchema,
+  handler: async (args, extra) => {
+    const result = await handleChangeWatcher(args, extra);
+    return wrapToolResult(result, "change_watcher");
+  },
+  pathArgs: [],
 };

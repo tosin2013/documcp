@@ -14,15 +14,20 @@ import {
   ClassInfo,
   InterfaceInfo,
 } from "../utils/ast-analyzer.js";
-import { formatMCPResponse, MCPToolResponse } from "../types/api.js";
+import {
+  formatMCPResponse,
+  MCPToolResponse,
+  wrapToolResult,
+} from "../types/api.js";
 import { handleMemoryRecall } from "../memory/index.js";
+import type { ToolRegistration } from "./registry.js";
 
-const inputSchema = z.object({
-  filePath: z.string().describe("Path to the source code file"),
+export const GenerateContextualContentInputSchema = z.object({
+  filePath: z.string().describe("Path to the source code file to document"),
   documentationType: z
     .enum(["tutorial", "how-to", "reference", "explanation", "all"])
     .default("reference")
-    .describe("Type of documentation to generate"),
+    .describe("Type of Diataxis documentation to generate"),
   includeExamples: z
     .boolean()
     .default(true)
@@ -30,11 +35,11 @@ const inputSchema = z.object({
   style: z
     .enum(["concise", "detailed", "verbose"])
     .default("detailed")
-    .describe("Documentation style"),
+    .describe("Documentation detail level"),
   outputFormat: z
     .enum(["markdown", "mdx", "html"])
     .default("markdown")
-    .describe("Output format for generated documentation"),
+    .describe("Output format for generated content"),
 });
 
 export interface GeneratedContent {
@@ -75,7 +80,7 @@ export async function handleGenerateContextualContent(
 
   try {
     const { filePath, documentationType, includeExamples, style } =
-      inputSchema.parse(args);
+      GenerateContextualContentInputSchema.parse(args);
 
     await context?.info?.(
       `📝 Generating ${documentationType} documentation for ${path.basename(
@@ -792,4 +797,18 @@ export const generateContextualContent: Tool = {
     },
     required: ["filePath"],
   },
+};
+
+export const generateContextualContentRegistration: ToolRegistration<
+  z.infer<typeof GenerateContextualContentInputSchema>
+> = {
+  name: "generate_contextual_content",
+  description:
+    "Generate context-aware documentation using AST analysis and knowledge graph insights (Phase 3)",
+  inputSchema: GenerateContextualContentInputSchema,
+  handler: async (args, extra) => {
+    const result = await handleGenerateContextualContent(args, extra);
+    return wrapToolResult(result, "generate_contextual_content");
+  },
+  pathArgs: ["filePath"],
 };

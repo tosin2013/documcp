@@ -6,14 +6,22 @@
  */
 
 import { z } from "zod";
-import { MCPToolResponse, formatMCPResponse } from "../types/api.js";
+import {
+  MCPToolResponse,
+  formatMCPResponse,
+  wrapToolResult,
+} from "../types/api.js";
 import { getDeploymentAnalytics } from "../memory/deployment-analytics.js";
+import type { ToolRegistration } from "./registry.js";
 
-const inputSchema = z.object({
+export const AnalyzeDeploymentsInputSchema = z.object({
   analysisType: z
     .enum(["full_report", "ssg_stats", "compare", "health", "trends"])
     .optional()
-    .default("full_report"),
+    .default("full_report")
+    .describe(
+      "Type of analysis: full_report (comprehensive), ssg_stats (per-SSG), compare (compare SSGs), health (deployment health score), trends (temporal analysis)",
+    ),
   ssg: z.string().optional().describe("SSG name for ssg_stats analysis"),
   ssgs: z
     .array(z.string())
@@ -32,7 +40,7 @@ export async function analyzeDeployments(
   const startTime = Date.now();
 
   try {
-    const { analysisType, ssg, ssgs, periodDays } = inputSchema.parse(args);
+    const { analysisType, ssg, ssgs, periodDays } = AnalyzeDeploymentsInputSchema.parse(args);
 
     const analytics = getDeploymentAnalytics();
     let result: any;
@@ -137,3 +145,17 @@ export async function analyzeDeployments(
     return formatMCPResponse(errorResponse);
   }
 }
+
+export const analyzeDeploymentsRegistration: ToolRegistration<
+  z.infer<typeof AnalyzeDeploymentsInputSchema>
+> = {
+  name: "analyze_deployments",
+  description:
+    "Analyze deployment patterns and generate insights from historical deployment data",
+  inputSchema: AnalyzeDeploymentsInputSchema,
+  handler: async (args) => {
+    const result = await analyzeDeployments(args);
+    return wrapToolResult(result, "analyze_deployments");
+  },
+  pathArgs: [],
+};
