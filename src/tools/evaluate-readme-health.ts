@@ -1,11 +1,15 @@
 import { z } from "zod";
 import { promises as fs } from "fs";
 import path from "path";
-import { formatMCPResponse } from "../types/api.js";
+import { formatMCPResponse, wrapToolResult } from "../types/api.js";
+import type { ToolRegistration } from "./registry.js";
 
 // Input validation schema
-const EvaluateReadmeHealthSchema = z.object({
-  readme_path: z.string().min(1, "README path is required"),
+export const EvaluateReadmeHealthSchema = z.object({
+  readme_path: z
+    .string()
+    .min(1, "README path is required")
+    .describe("Path to the README file to evaluate"),
   project_type: z
     .enum([
       "community_library",
@@ -14,8 +18,12 @@ const EvaluateReadmeHealthSchema = z.object({
       "documentation",
     ])
     .optional()
-    .default("community_library"),
-  repository_path: z.string().optional(),
+    .default("community_library")
+    .describe("Type of project for tailored evaluation"),
+  repository_path: z
+    .string()
+    .optional()
+    .describe("Optional path to repository for additional context"),
 });
 
 // Input type that matches what users actually pass (project_type is optional)
@@ -549,3 +557,17 @@ function generateNextSteps(report: ReadmeHealthReport): string[] {
 
   return steps;
 }
+
+export const evaluateReadmeHealthRegistration: ToolRegistration<
+  z.infer<typeof EvaluateReadmeHealthSchema>
+> = {
+  name: "evaluate_readme_health",
+  description:
+    "Evaluate README files for community health, accessibility, and onboarding effectiveness",
+  inputSchema: EvaluateReadmeHealthSchema,
+  handler: async (args) => {
+    const result = await evaluateReadmeHealth(args);
+    return wrapToolResult(result, "evaluate_readme_health");
+  },
+  pathArgs: ["readme_path", "repository_path"],
+};

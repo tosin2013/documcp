@@ -14,30 +14,39 @@ import {
   DriftDetectionResult,
   DriftSuggestion,
 } from "../utils/drift-detector.js";
-import { formatMCPResponse, MCPToolResponse } from "../types/api.js";
+import {
+  formatMCPResponse,
+  MCPToolResponse,
+  wrapToolResult,
+} from "../types/api.js";
 import { getKnowledgeGraph } from "../memory/kg-integration.js";
 import { updateDocFrontmatter } from "../utils/freshness-tracker.js";
 import { simpleGit } from "simple-git";
+import type { ToolRegistration } from "./registry.js";
 
-const inputSchema = z.object({
-  projectPath: z.string().describe("Path to the project root"),
+export const SyncCodeToDocsInputSchema = z.object({
+  projectPath: z
+    .string()
+    .describe("Path to the project root directory"),
   docsPath: z.string().describe("Path to the documentation directory"),
   mode: z
     .enum(["detect", "preview", "apply", "auto"])
     .default("detect")
     .describe(
-      "Mode: detect=analyze only, preview=show changes, apply=apply safe changes, auto=apply all changes",
+      "Sync mode: detect=analyze only, preview=show changes, apply=apply safe changes, auto=apply all",
     ),
   autoApplyThreshold: z
     .number()
     .min(0)
     .max(1)
     .default(0.8)
-    .describe("Confidence threshold for automatic application (0-1)"),
+    .describe(
+      "Confidence threshold (0-1) for automatic application of changes",
+    ),
   createSnapshot: z
     .boolean()
     .default(true)
-    .describe("Create a snapshot before making changes"),
+    .describe("Create a snapshot before making changes (recommended)"),
 });
 
 type SyncMode = "detect" | "preview" | "apply" | "auto";
@@ -87,7 +96,7 @@ export async function handleSyncCodeToDocs(
 
   try {
     const { projectPath, docsPath, mode, autoApplyThreshold, createSnapshot } =
-      inputSchema.parse(args);
+      SyncCodeToDocsInputSchema.parse(args);
 
     await context?.info?.(
       `🔄 Starting code-to-documentation synchronization (mode: ${mode})...`,
@@ -595,4 +604,18 @@ export const syncCodeToDocs: Tool = {
     },
     required: ["projectPath", "docsPath"],
   },
+};
+
+export const syncCodeToDocsRegistration: ToolRegistration<
+  z.infer<typeof SyncCodeToDocsInputSchema>
+> = {
+  name: "sync_code_to_docs",
+  description:
+    "Automatically synchronize documentation with code changes using AST-based drift detection (Phase 3)",
+  inputSchema: SyncCodeToDocsInputSchema,
+  handler: async (args, extra) => {
+    const result = await handleSyncCodeToDocs(args, extra);
+    return wrapToolResult(result, "sync_code_to_docs");
+  },
+  pathArgs: ["projectPath", "docsPath"],
 };

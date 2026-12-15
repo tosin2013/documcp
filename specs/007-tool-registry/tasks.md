@@ -61,21 +61,21 @@ them; every other tool still works through the old `switch`.
 **Goal**: group B (research R5) runs through the registry with one schema each; the two schema
 corrections are published.
 
-- [ ] T007 [US2] Register group B: evaluate_readme_health, optimize_readme,
+- [X] T007 [US2] Register group B: evaluate_readme_health, optimize_readme,
   generate_readme_template, analyze_deployments, sync_code_to_docs, record_drift_outcome,
   generate_contextual_content, track_documentation_freshness, validate_documentation_freshness,
   manage_sitemap, generate_llm_context, cleanup_agent_artifacts, change_watcher, as in T004. For
   `evaluate_readme_health` and `optimize_readme` the runtime schema is the one schema (research
   R2).
-- [ ] T008 [US2] Register populate_diataxis_content, update_existing_documentation,
+- [X] T008 [US2] Register populate_diataxis_content, update_existing_documentation,
   validate_diataxis_content and validate_content with their published schema as the one schema
   (validated before dispatch, research R3); remove the unused `Tool` objects in
   `src/tools/update-existing-documentation.ts` and `src/tools/validate-content.ts`.
-- [ ] T009 [US2] Tests: `tools/list` equals the contract (including `readme_path`'s
+- [X] T009 [US2] Tests: `tools/list` equals the contract (including `readme_path`'s
   `minLength: 1` and `preserve_existing`'s default `false`); a call to each T008 tool with a
   missing required argument returns `TOOL_EXECUTION_ERROR`; update
   `tests/utils/tool-path-args.test.ts` for group B.
-- [ ] T010 [US2] Verify as in T006, comparing with `contracts/tool-schemas.json` (007's contract).
+- [X] T010 [US2] Verify as in T006, comparing with `contracts/tool-schemas.json` (007's contract).
 
 **Checkpoint**: only group C remains in the `switch`.
 

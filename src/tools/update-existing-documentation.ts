@@ -1,11 +1,12 @@
-import { Tool } from "@modelcontextprotocol/sdk/types.js";
 import * as fs from "fs/promises";
 import * as path from "path";
+import { z } from "zod";
 import {
   handleMemoryRecall,
   handleMemoryEnhancedRecommendation,
   handleMemoryIntelligentAnalysis,
 } from "../memory/index.js";
+import type { ToolRegistration } from "./registry.js";
 
 interface UpdateOptions {
   analysisId: string;
@@ -1248,53 +1249,84 @@ class DocumentationUpdateEngine {
   }
 }
 
-// Export the tool implementation
-export const updateExistingDocumentation: Tool = {
-  name: "update_existing_documentation",
-  description:
-    "Intelligently analyze and update existing documentation using memory insights and code comparison",
-  inputSchema: {
-    type: "object",
-    properties: {
-      analysisId: {
-        type: "string",
-        description: "Repository analysis ID from analyze_repository tool",
-      },
-      docsPath: {
-        type: "string",
-        description: "Path to existing documentation directory",
-      },
-      compareMode: {
-        type: "string",
-        enum: ["comprehensive", "gap-detection", "accuracy-check"],
-        default: "comprehensive",
-        description: "Mode of comparison between code and documentation",
-      },
-      updateStrategy: {
-        type: "string",
-        enum: ["conservative", "moderate", "aggressive"],
-        default: "moderate",
-        description: "How aggressively to suggest updates",
-      },
-      preserveStyle: {
-        type: "boolean",
-        default: true,
-        description: "Preserve existing documentation style and formatting",
-      },
-      focusAreas: {
-        type: "array",
-        items: { type: "string" },
-        description:
-          'Specific areas to focus updates on (e.g., "dependencies", "scripts", "api")',
-      },
-    },
-    required: ["analysisId", "docsPath"],
-  },
-};
-
 export async function handleUpdateExistingDocumentation(
   args: any,
 ): Promise<UpdateResult> {
   const engine = new DocumentationUpdateEngine();
   return await engine.updateExistingDocumentation(args);
 }
+
+export const UpdateExistingDocumentationInputSchema = z.object({
+  analysisId: z
+    .string()
+    .describe("Repository analysis ID from analyze_repository tool"),
+  docsPath: z.string().describe("Path to existing documentation directory"),
+  compareMode: z
+    .enum(["comprehensive", "gap-detection", "accuracy-check"])
+    .optional()
+    .default("comprehensive")
+    .describe("Mode of comparison between code and documentation"),
+  updateStrategy: z
+    .enum(["conservative", "moderate", "aggressive"])
+    .optional()
+    .default("moderate")
+    .describe("How aggressively to suggest updates"),
+  preserveStyle: z
+    .boolean()
+    .optional()
+    .default(true)
+    .describe("Preserve existing documentation style and formatting"),
+  focusAreas: z
+    .array(z.string())
+    .optional()
+    .describe(
+      'Specific areas to focus updates on (e.g., "dependencies", "scripts", "api")',
+    ),
+});
+
+export const updateExistingDocumentationRegistration: ToolRegistration<
+  z.infer<typeof UpdateExistingDocumentationInputSchema>
+> = {
+  name: "update_existing_documentation",
+  description:
+    "Intelligently analyze and update existing documentation using memory insights and code comparison",
+  inputSchema: UpdateExistingDocumentationInputSchema,
+  handler: async (args) => {
+    const result = await handleUpdateExistingDocumentation(args);
+    return {
+      content: [
+        {
+          type: "text",
+          text: `Documentation analysis completed. Found ${result.updateMetrics.gapsDetected} gaps and generated ${result.updateMetrics.recommendationsGenerated} recommendations.`,
+        },
+        {
+          type: "text",
+          text: `Update metrics: Confidence Score: ${result.updateMetrics.confidenceScore}, Estimated Effort: ${result.updateMetrics.estimatedEffort}`,
+        },
+        {
+          type: "text",
+          text: `Memory insights: ${result.memoryInsights.similarProjects.length} similar projects analyzed, ${result.memoryInsights.successfulUpdatePatterns.length} successful update patterns found`,
+        },
+        {
+          type: "text",
+          text: `Top recommendations:\n${result.recommendations
+            .slice(0, 5)
+            .map(
+              (rec, i) =>
+                `${i + 1}. ${rec.reasoning} (confidence: ${Math.round(
+                  rec.confidence * 100,
+                )}%)`,
+            )
+            .join("\n")}`,
+        },
+        {
+          type: "text",
+          text: `Next steps:\n${result.nextSteps
+            .map((step) => `- ${step}`)
+            .join("\n")}`,
+        },
+      ],
+    };
+  },
+  pathArgs: ["docsPath"],
+};

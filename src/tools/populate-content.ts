@@ -1,11 +1,13 @@
 import { Tool } from "@modelcontextprotocol/sdk/types.js";
 import * as fs from "fs/promises";
 import * as path from "path";
+import { z } from "zod";
 import {
   handleMemoryRecall,
   handleMemoryEnhancedRecommendation,
   handleMemoryIntelligentAnalysis,
 } from "../memory/index.js";
+import type { ToolRegistration } from "./registry.js";
 
 interface PopulationOptions {
   analysisId: string;
@@ -3598,3 +3600,53 @@ export async function handlePopulateDiataxisContent(
   const engine = new ContentPopulationEngine();
   return await engine.populateContent(args, context);
 }
+
+export const PopulateDiataxisContentInputSchema = z.object({
+  analysisId: z
+    .string()
+    .describe("Repository analysis ID from analyze_repository tool"),
+  docsPath: z.string().describe("Path to documentation directory"),
+  populationLevel: z
+    .enum(["basic", "comprehensive", "intelligent"])
+    .optional()
+    .default("comprehensive"),
+  includeProjectSpecific: z.boolean().optional().default(true),
+  preserveExisting: z.boolean().optional().default(true),
+  technologyFocus: z
+    .array(z.string())
+    .optional()
+    .describe("Specific technologies to emphasize"),
+});
+
+export const populateDiataxisContentRegistration: ToolRegistration<
+  z.infer<typeof PopulateDiataxisContentInputSchema>
+> = {
+  name: "populate_diataxis_content",
+  description:
+    "Intelligently populate Diataxis documentation with project-specific content",
+  inputSchema: PopulateDiataxisContentInputSchema,
+  handler: async (args, extra) => {
+    const result = await handlePopulateDiataxisContent(args, extra);
+    return {
+      content: [
+        {
+          type: "text",
+          text: `Content population completed successfully. Generated ${
+            result.filesCreated
+          } files with ${Math.round(result.populationMetrics.coverage)}% coverage.`,
+        },
+        {
+          type: "text",
+          text: `Population metrics: Coverage: ${result.populationMetrics.coverage}%, Completeness: ${result.populationMetrics.completeness}%, Project Specificity: ${result.populationMetrics.projectSpecificity}%`,
+        },
+        {
+          type: "text",
+          text: `Next steps:\n${result.nextSteps
+            .map((step) => `- ${step}`)
+            .join("\n")}`,
+        },
+      ],
+    };
+  },
+  pathArgs: ["docsPath"],
+};

@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { formatMCPResponse } from "../types/api.js";
+import type { ToolRegistration } from "./registry.js";
 
 // Template types
 export const TemplateType = z.enum([
@@ -12,15 +14,29 @@ export type TemplateType = z.infer<typeof TemplateType>;
 
 // Input schema
 export const GenerateReadmeTemplateSchema = z.object({
-  projectName: z.string().min(1, "Project name is required"),
-  description: z.string().min(1, "Project description is required"),
-  templateType: TemplateType,
-  author: z.string().optional(),
-  license: z.string().default("MIT"),
-  includeScreenshots: z.boolean().default(false),
-  includeBadges: z.boolean().default(true),
-  includeContributing: z.boolean().default(true),
-  outputPath: z.string().optional(),
+  projectName: z.string().min(1, "Project name is required").describe("Name of the project"),
+  description: z
+    .string()
+    .min(1, "Project description is required")
+    .describe("Brief description of what the project does"),
+  templateType: TemplateType.describe(
+    "Type of project template to generate",
+  ),
+  author: z.string().optional().describe("Project author/organization name"),
+  license: z.string().default("MIT").describe("Project license"),
+  includeScreenshots: z
+    .boolean()
+    .default(false)
+    .describe("Include screenshot placeholders for applications"),
+  includeBadges: z.boolean().default(true).describe("Include status badges"),
+  includeContributing: z
+    .boolean()
+    .default(true)
+    .describe("Include contributing section"),
+  outputPath: z
+    .string()
+    .optional()
+    .describe("Path to write the generated README.md file"),
 });
 
 export type GenerateReadmeTemplateInput = z.infer<
@@ -385,3 +401,25 @@ export async function generateReadmeTemplate(
     },
   };
 }
+
+export const generateReadmeTemplateRegistration: ToolRegistration<
+  z.infer<typeof GenerateReadmeTemplateSchema>
+> = {
+  name: "generate_readme_template",
+  description:
+    "Generate standardized README templates for different project types with best practices",
+  inputSchema: GenerateReadmeTemplateSchema,
+  handler: async (args) => {
+    const result = await generateReadmeTemplate(args);
+    return formatMCPResponse({
+      success: true,
+      data: result,
+      metadata: {
+        toolVersion: "1.0.0",
+        executionTime: Date.now(),
+        timestamp: new Date().toISOString(),
+      },
+    });
+  },
+  pathArgs: ["outputPath"],
+};

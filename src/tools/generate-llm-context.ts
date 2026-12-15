@@ -1,4 +1,5 @@
-import { formatMCPResponse } from "../types/api.js";
+import { formatMCPResponse, wrapToolResult } from "../types/api.js";
+import type { ToolRegistration } from "./registry.js";
 import { promises as fs } from "fs";
 import path from "path";
 import { z } from "zod";
@@ -510,3 +511,17 @@ function getToolExample(toolName: string): string | null {
 
   return examples[toolName] || null;
 }
+
+export const generateLLMContextRegistration: ToolRegistration<
+  z.infer<typeof GenerateLLMContextInputSchema>
+> = {
+  name: "generate_llm_context",
+  description:
+    "Generate a comprehensive LLM context reference file documenting all tools, memory system, and workflows for easy @ reference",
+  inputSchema: GenerateLLMContextInputSchema,
+  handler: async (args) => {
+    const result = await generateLLMContext(args);
+    return wrapToolResult(result, "generate_llm_context");
+  },
+  pathArgs: [],
+};
