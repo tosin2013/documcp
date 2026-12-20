@@ -217,7 +217,7 @@ Status legend (lifecycle): **undecided** · **needs-info** · **planned** · **s
   the owner's part (`test:performance` sets `RUN_BENCHMARKS=1`; CI runs the suite once) lands in
   the planning PR, since `package.json` and `.github/` are the owner's (constitution VI, VIII).
 
-### 007 — Server structure: a tool registry instead of one 3,900-line file  [status: specced]
+### 007 — Server structure: a tool registry instead of one 3,900-line file  [status: verified]
 
 - **Description:** `src/index.ts` holds every tool's schema, the prompts and resources, and one
   ~52-case `switch`; each tool change edits it in up to three places, so parallel branches
