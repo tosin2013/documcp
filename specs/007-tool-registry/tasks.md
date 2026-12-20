@@ -86,19 +86,19 @@ corrections are published.
 **Goal**: every tool is a registration; the `switch`, `TOOLS`, the memory reducer, the per-tool
 path checks and `TOOL_PATH_ARGS` are gone.
 
-- [ ] T011 [US3] Register the 18 memory tools in a group module with zod schemas that render
+- [X] T011 [US3] Register the 18 memory tools in a group module with zod schemas that render
   exactly today's published entries (the contract), and their `switch` cases' bodies as
   handlers; remove the JSON-to-zod reducer in `TOOLS`. Keep `memoryTools`' exported shape only if
   something outside `index.ts` still imports it.
-- [ ] T012 [US3] Register deploy_pages, read_directory and get_community_insights the same way.
-- [ ] T013 [US3] Remove the `switch`, the `TOOLS` array (and its export) and the remaining
+- [X] T012 [US3] Register deploy_pages, read_directory and get_community_insights the same way.
+- [X] T013 [US3] Remove the `switch`, the `TOOLS` array (and its export) and the remaining
   per-tool path checks; the central check reads `pathArgs` from the registrations, and
   `src/utils/tool-path-args.ts`'s table is removed or derived from them (its `findDeniedPathArg`
   behaviour unchanged). `src/index.ts` ends under 300 lines.
-- [ ] T014 [US3] Tests: `tools/list` equals the contract; a path outside the allowed roots is
+- [X] T014 [US3] Tests: `tools/list` equals the contract; a path outside the allowed roots is
   refused with `PERMISSION_DENIED` for every tool with `pathArgs`; memory tools answer as before;
   update `tests/utils/tool-path-args.test.ts` to read the registrations only.
-- [ ] T015 [US3] Verify as in T010; also `node dist/index.js --root <dir>` starts and answers
+- [X] T015 [US3] Verify as in T010; also `node dist/index.js --root <dir>` starts and answers
   `tools/list`.
 
 ---
