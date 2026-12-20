@@ -18,15 +18,13 @@ export interface ToolRegistration<TInput = unknown> {
  * `defineTool({ inputSchema, handler })` types `handler`'s `args` parameter as
  * `z.infer<typeof inputSchema>`.
  */
-export function defineTool<S extends z.ZodType>(
-  def: {
-    name: string;
-    description: string;
-    inputSchema: S;
-    handler: (args: z.infer<S>, extra?: unknown) => unknown | Promise<unknown>;
-    pathArgs?: readonly string[];
-  },
-): ToolRegistration<z.infer<S>> {
+export function defineTool<S extends z.ZodType>(def: {
+  name: string;
+  description: string;
+  inputSchema: S;
+  handler: (args: z.infer<S>, extra?: unknown) => unknown | Promise<unknown>;
+  pathArgs?: readonly string[];
+}): ToolRegistration<z.infer<S>> {
   return def as unknown as ToolRegistration<z.infer<S>>;
 }
 
@@ -63,6 +61,31 @@ import { validateDocumentationFreshnessRegistration } from "./validate-documenta
 import { manageSitemapRegistration } from "./manage-sitemap.js";
 import { generateLLMContextRegistration } from "./generate-llm-context.js";
 import { cleanupAgentArtifactsRegistration } from "./cleanup-agent-artifacts.js";
+import {
+  deployPagesRegistration,
+  readDirectoryRegistration,
+  getCommunityInsightsRegistration,
+} from "./registrations/inline.js";
+import {
+  memoryRecallRegistration,
+  memoryIntelligentAnalysisRegistration,
+  memoryEnhancedRecommendationRegistration,
+  memoryLearningStatsRegistration,
+  memoryKnowledgeGraphRegistration,
+  memoryContextualSearchRegistration,
+  memoryAgentNetworkRegistration,
+  memoryInsightsRegistration,
+  memorySimilarRegistration,
+  memoryExportRegistration,
+  memoryCleanupRegistration,
+  memoryPruningRegistration,
+  memoryTemporalAnalysisRegistration,
+  memoryVisualizationRegistration,
+  memoryExportAdvancedRegistration,
+  memoryImportAdvancedRegistration,
+  memoryMigrationRegistration,
+  memoryOptimizationMetricsRegistration,
+} from "./registrations/memory.js";
 
 /** Every registered tool, in today's `tools/list` order. */
 export const registrations: ToolRegistration<any>[] = [
@@ -97,4 +120,26 @@ export const registrations: ToolRegistration<any>[] = [
   manageSitemapRegistration,
   generateLLMContextRegistration,
   cleanupAgentArtifactsRegistration,
+  // Group C: the tools that used to be handled inline by the server.
+  deployPagesRegistration,
+  readDirectoryRegistration,
+  getCommunityInsightsRegistration,
+  memoryRecallRegistration,
+  memoryIntelligentAnalysisRegistration,
+  memoryEnhancedRecommendationRegistration,
+  memoryLearningStatsRegistration,
+  memoryKnowledgeGraphRegistration,
+  memoryContextualSearchRegistration,
+  memoryAgentNetworkRegistration,
+  memoryInsightsRegistration,
+  memorySimilarRegistration,
+  memoryExportRegistration,
+  memoryCleanupRegistration,
+  memoryPruningRegistration,
+  memoryTemporalAnalysisRegistration,
+  memoryVisualizationRegistration,
+  memoryExportAdvancedRegistration,
+  memoryImportAdvancedRegistration,
+  memoryMigrationRegistration,
+  memoryOptimizationMetricsRegistration,
 ];

@@ -11,11 +11,15 @@ async function getToolDefinitions(): Promise<any[]> {
   if (cachedTools) return cachedTools;
 
   try {
-    const serverModule = await import("../server.js");
-    cachedTools = serverModule.TOOLS || [];
+    const { registrations } = await import("./registry.js");
+    cachedTools = registrations.map((registration) => ({
+      name: registration.name,
+      description: registration.description,
+      inputSchema: registration.inputSchema,
+    }));
     return cachedTools;
   } catch (error) {
-    console.warn("Could not load TOOLS from server.js:", error);
+    console.warn("Could not load the tool registrations:", error);
     return [];
   }
 }
@@ -45,7 +49,7 @@ export type GenerateLLMContextInput = z.infer<
 
 /**
  * Set tool definitions for the context generator
- * This is called from src/index.ts when TOOLS array is initialized
+ * The server sets them from its registrations; tests set their own.
  */
 export function setToolDefinitions(tools: any[]) {
   cachedTools = tools;
